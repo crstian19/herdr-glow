@@ -46,3 +46,27 @@ palette.
 
 `layouts/herdr-glow.json` is a modified copy of Herdr's shipped `main` layout. The SVG icons
 in `mods/glow-pane` come unchanged from the shipped `pane` mod.
+
+`mods/glow-status` is derived from Herdr's shipped `workspace-status` mod: the same items and
+palette hint, split into two roles that size their own layout blocks.
+
+## herdr-usage-limits (Anton Nozikov)
+
+- Source: https://github.com/nozikov/herdr-usage-limits
+- License: MIT, Copyright (c) 2026 Anton Nozikov (full text in `docs/usage-limits/LICENSE`)
+
+`mods/usage-limits`, `tools/`, `test/quality/`, `eslint.config.js`, `.jscpd.json` and
+`package.json` come from it. Changes: the NaN credits provider (`providers/nan.js`,
+`helpers/nan.sh`, `helpers/awk/omp-key.awk`, `icons/nan.png`), a shared `helpers/bearer-get.sh`,
+glow cell bars (`lib/glow.js`), bar alignment, a NaN credit budget, session tooltips and
+per-group hover panels. `icons/nan.png` is NaN's own mark, used to identify the service.
+
+## coding-agent-toolkit / Insights (Gagan Devagiri)
+
+- Source: https://github.com/GaganSD/coding-agent-toolkit (`herdr-insights/`)
+- License: MIT, Copyright (c) 2026 Gagan Devagiri (full text in `docs/insights/LICENSE`)
+
+`mods/insights` and `tests/herdr-insights` come from it. Changes: the glow palette, omp and
+Crush sources, the shared SQLite scanner, extra model logos, and the "Where it goes" charts and
+API value table. Logos: Simple Icons (CC0) and, for Zhipu, Z.ai, Gemma and Xiaomi MiMo,
+Lobe Icons (MIT, Copyright (c) 2023 LobeHub; notice kept in each file).

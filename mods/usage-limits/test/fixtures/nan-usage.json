@@ -1,0 +1,54 @@
+{
+  "object": "usage.report",
+  "start_date": "2026-10-28",
+  "end_date": "2026-11-27",
+  "data": [
+    {
+      "date": "2026-11-23",
+      "model": "deepseek-v4-flash",
+      "prompt_tokens": 169141201,
+      "completion_tokens": 105337,
+      "total_tokens": 169246538,
+      "api_requests": 259,
+      "cached_tokens": 167620480,
+      "credits": 55.6
+    }
+  ],
+  "totals": {
+    "prompt_tokens": 169141201,
+    "completion_tokens": 105337,
+    "total_tokens": 169246538,
+    "api_requests": 259,
+    "cached_tokens": 167620480,
+    "credits": 55.6,
+    "by_model": [
+      {
+        "model": "deepseek-v4-flash",
+        "prompt_tokens": 169141201,
+        "completion_tokens": 105337,
+        "total_tokens": 169246538,
+        "api_requests": 259,
+        "cached_tokens": 167620480,
+        "credits": 55.6
+      }
+    ]
+  },
+  "all_time": {
+    "prompt_tokens": 15020067856,
+    "completion_tokens": 57379564,
+    "total_tokens": 15077447420,
+    "api_requests": 76942,
+    "cached_at": "2026-11-27T15:01:56Z"
+  },
+  "has_more": false,
+  "credits": {
+    "period_start": "2026-11-17T08:04:11Z",
+    "period_end": "2026-12-17T08:04:11Z",
+    "allowance": 20000,
+    "used": 1637.6,
+    "remaining": 18362.4,
+    "pack_credits": 0,
+    "pack_expires_at": null,
+    "frozen": false
+  }
+}

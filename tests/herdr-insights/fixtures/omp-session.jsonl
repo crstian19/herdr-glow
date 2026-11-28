@@ -1,0 +1,5 @@
+{"type":"title","v":1,"title":"synthetic omp title","source":"auto","updatedAt":"2026-03-02T10:05:00.000Z","pad":"          "}
+{"type":"session","version":3,"id":"omp-fixture","timestamp":"2026-03-02T10:00:00.000Z","cwd":"/repo/omp","title":"synthetic omp title","titleSource":"auto"}
+{"type":"model_change","id":"c0ffee01","parentId":null,"timestamp":"2026-03-02T10:00:00.050Z","model":"nanbuilders/glm5.3-flash","resolvedModel":"nanbuilders/glm5.3-flash"}
+{"type":"message","id":"c0ffee02","parentId":"c0ffee01","timestamp":"2026-03-02T10:00:01.000Z","message":{"role":"user","content":"synthetic prompt","timestamp":"2026-03-02T10:00:01.000Z"}}
+{"type":"message","id":"c0ffee03","parentId":"c0ffee02","timestamp":"2026-03-02T10:00:04.000Z","message":{"role":"assistant","api":"openai-completions","provider":"nanbuilders","model":"glm5.3-flash","usage":{"input":100,"output":40,"cacheRead":60,"cacheWrite":0,"totalTokens":200,"reasoningTokens":10,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","content":[]}}

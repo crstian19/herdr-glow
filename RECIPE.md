@@ -40,9 +40,16 @@ The layout is the shipped `main` layout with these changes. From left to right:
     - Then, in dim text separated by ` • `: the shown space's name, its branch, and
       "N agents".
     - "N need(s) you" in the blocked color when an agent is blocked.
-  - **Tabs** (shipped `tabs` mod), unchanged.
+  - **Tabs** (shipped `tabs` mod) in a row with a 104px **Insights** button before them
+    (`insights` with `props.mode: "toolbar"`), which opens the Insights dashboard tab.
   - **Panes**: cards with the `glow-pane` header.
-  - **Files/Changes panel** and **status bar**, unchanged.
+  - **Files/Changes panel**, unchanged.
+  - **Status row** (28px, not resizable), left to right: `glow-status` role `items`
+    (machine, branch, "N agents", "N need(s) you"), then `usage-limits` (weight 1,
+    `props.position: "left"`: it starts with a dim `•` and no left padding, so it reads as the
+    next item), then `glow-status` role `hint` (palette key) at the far right. Each
+    `glow-status` copy measures its content and calls `layout.resize {id: props.block, px}`
+    with the width divided by the window zoom, plus 28px padding.
 
 ## How it behaves
 
@@ -87,7 +94,17 @@ shipped `agents` and `pane` mods.
   draws the cells, and `ellipsis(color)` draws the ellipsis. They animate only with
   `.frames()`, never with a timer.
 
+- `mods/glow-status`: the shipped `workspace-status`, split by `props.role` (`items` or
+  `hint`) with `props.block` naming its own layout node.
+- `mods/usage-limits` and `mods/insights`: see their briefs in
+  [docs/usage-limits/RECIPE.md](docs/usage-limits/RECIPE.md) and
+  [docs/insights/RECIPE.md](docs/insights/RECIPE.md); the changes in this repo are listed in
+  README.md and NOTICE.md.
+
 ## Watch out
+
+- `on_size_change` sizes include the window zoom; layout `px` do not. Divide before
+  `layout.resize`, or the status half grows by the zoom factor and leaves a gap.
 
 - The `ch` unit doesn't exist. Lengths are `px`, `rem` or `%`.
 - The image function is `image()`, not `img()`.
@@ -105,7 +122,10 @@ shipped `agents` and `pane` mods.
 
 ## Done when
 
-- `herdr-app check` passes for `mods/glow`, `mods/glow-agents` and `mods/glow-pane`.
+- `herdr-app check` passes for `mods/glow`, `mods/glow-agents`, `mods/glow-pane`,
+  `mods/glow-status`, `mods/usage-limits` and `mods/insights`; `npm test` passes.
+- The status row reads "This computer · N agents • ctx … • Claude … • NaN …" with the
+  palette hint at the far right, and the gap after "agents" matches the gaps between groups.
 - `layout.switch {name: "herdr-glow"}` shows the Future "herdr" logo and the HERDR header with
   its `━` rule, space, branch and agent count. `herdr-app status` reports no errors.
 - A working agent shows cycling characters in its list row and its pane header. Two

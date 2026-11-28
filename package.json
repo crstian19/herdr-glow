@@ -1,0 +1,23 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:usage && npm run test:insights",
+    "test:usage": "node --test \"mods/usage-limits/test/*.test.js\" && node --test \"test/quality/*.test.js\"",
+    "test:insights": "node --test \"tests/herdr-insights/*.test.mjs\"",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "eslint-plugin-sonarjs": "4.2.2",
+    "globals": "17.14.0",
+    "jscpd": "5.4.3"
+  },
+  "overrides": {
+    "eslint-plugin-sonarjs": {
+      "minimatch": "11.0.8"
+    }
+  },
+  "name": "herdr-glow"
+}
