@@ -43,8 +43,7 @@ Or by hand, from the repo folder:
 H=~/.config/herdr-app
 cp layouts/herdr-glow.json layouts/herdr-glow.png "$H/layouts/"
 cp themes/herdr-glow.json "$H/themes/"
-cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status "$H/mods/"
-rsync -a --exclude test/ mods/usage-limits mods/insights "$H/mods/"
+cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/usage-limits mods/insights "$H/mods/"
 herdr-app do layout.switch '{"name":"herdr-glow"}'
 ```
 
@@ -84,6 +83,14 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
 npm ci
 npm test            # usage-limits tests + its quality gate, then the Insights tests
 ```
+
+Every test lives under `test/`, one folder per subject:
+
+- `test/usage-limits/`: the usage bar mod
+- `test/insights/`: the Insights mod
+- `test/quality/`: the quality gate, with its helpers in `tools/quality/`
+
+`mods/` holds only what gets installed.
 
 The quality gate (eslint, no comments, no copied code, shellcheck) covers `mods/usage-limits`
 and its tooling only. Insights' installer and packaging checks are not included: here it is

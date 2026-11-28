@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codexBinding, parseSessionChoices, sessionAccount, sessionReadResult } from "../lib/session-binding.js";
+import { codexBinding, parseSessionChoices, sessionAccount, sessionReadResult } from "../../mods/usage-limits/lib/session-binding.js";
 
 const id = "01a1d088-0c3f-7b53-ba61-390c96962e3e";
 const own = { term: { pid: 123, id, identity: "process start" } };

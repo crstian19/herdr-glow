@@ -2,10 +2,10 @@ import "./stubs/hooks.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { host, nodeOf, resetHost } from "./stubs/host.mjs";
-import { effectivePrefs, setPosition } from "../lib/prefs.js";
+import { effectivePrefs, setPosition } from "../../mods/usage-limits/lib/prefs.js";
 
-const { statusBar } = await import("../ui/bar.js");
-const { viewActions, KEY_PREFS } = await import("../actions.js");
+const { statusBar } = await import("../../mods/usage-limits/ui/bar.js");
+const { viewActions, KEY_PREFS } = await import("../../mods/usage-limits/actions.js");
 
 const block = (id, mod) => ({ id, type: "block", content: { mod } });
 const statusRow = (...children) => ({ id: "status-row", type: "row", children });

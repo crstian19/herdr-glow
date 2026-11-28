@@ -1,5 +1,5 @@
-import claude from "../providers/claude.js";
-import codex from "../providers/codex.js";
+import claude from "../../mods/usage-limits/providers/claude.js";
+import codex from "../../mods/usage-limits/providers/codex.js";
 import { read } from "./_util.js";
 
 export const NOW = Date.UTC(2026, 10, 4, 8, 0, 0) / 1000;

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import opencode from "../providers/opencode.js";
+import opencode from "../../mods/usage-limits/providers/opencode.js";
 import { HERE } from "./_util.js";
 
 const NOW = 1794486757;

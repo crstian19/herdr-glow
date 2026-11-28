@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NEVER_FETCHED, NOT_FOUND_EXIT_CODE, crashedState, fetchedState } from "../lib/fetch-state.js";
-import { okReport } from "../lib/report.js";
-import claude from "../providers/claude.js";
-import pi from "../providers/pi.js";
+import { NEVER_FETCHED, NOT_FOUND_EXIT_CODE, crashedState, fetchedState } from "../../mods/usage-limits/lib/fetch-state.js";
+import { okReport } from "../../mods/usage-limits/lib/report.js";
+import claude from "../../mods/usage-limits/providers/claude.js";
+import pi from "../../mods/usage-limits/providers/pi.js";
 import { NOW, read } from "./_util.js";
 
 const reading = okReport("x", NOW - 600, [], null);

@@ -2,10 +2,10 @@ import "./stubs/hooks.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { nodeOf } from "./stubs/host.mjs";
-import { sessionOnBar } from "../lib/session.js";
-import { effectivePrefs } from "../lib/prefs.js";
+import { sessionOnBar } from "../../mods/usage-limits/lib/session.js";
+import { effectivePrefs } from "../../mods/usage-limits/lib/prefs.js";
 
-const { statusBar } = await import("../ui/bar.js");
+const { statusBar } = await import("../../mods/usage-limits/ui/bar.js");
 
 const allOnBar = effectivePrefs(null, { sessionOnBar: ["context", "calls", "compactions"] });
 const session = (over = {}) => ({ app: "claude", tokens: 483000, window: 1000000, calls: 9, compactions: 0, last: null, ...over });

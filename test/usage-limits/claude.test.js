@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import claude from "../providers/claude.js";
+import claude from "../../mods/usage-limits/providers/claude.js";
 import { NOW, read, claudeReply } from "./_util.js";
 
 test("descriptor", () => {

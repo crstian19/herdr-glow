@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
-export const MOD = join(HERE, "..");
+export const MOD = join(HERE, "..", "..", "mods", "usage-limits");
 export const NOW = 1793779000;
 
 export function read(name) {

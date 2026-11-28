@@ -3,12 +3,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { barModel, cardModel, chooseDensity, hasLimits, limitsSettled, panelOnEnter, segmentView, sessionNumbersWidth, tightest, wanted } from "../lib/view.js";
-import { okReport, errorReport, unavailableReport, spendReport, makeWindow } from "../lib/report.js";
-import { effectivePrefs as livePrefs } from "../lib/prefs.js";
-import claude from "../providers/claude.js";
-import codex from "../providers/codex.js";
-import { PROVIDERS } from "../providers/index.js";
+import { barModel, cardModel, chooseDensity, hasLimits, limitsSettled, panelOnEnter, segmentView, sessionNumbersWidth, tightest, wanted } from "../../mods/usage-limits/lib/view.js";
+import { okReport, errorReport, unavailableReport, spendReport, makeWindow } from "../../mods/usage-limits/lib/report.js";
+import { effectivePrefs as livePrefs } from "../../mods/usage-limits/lib/prefs.js";
+import claude from "../../mods/usage-limits/providers/claude.js";
+import codex from "../../mods/usage-limits/providers/codex.js";
+import { PROVIDERS } from "../../mods/usage-limits/providers/index.js";
 import { HERE } from "./_util.js";
 import { BAR_PREFS, DENSITY_WIDTHS, extraScenarios, scenarios, NOW as SNAP_NOW } from "./_view-scenarios.js";
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextState } from "../lib/state.js";
+import { nextState } from "../../mods/usage-limits/lib/state.js";
 
 const NOW = 1793779000;
 const ok = (at, pct = 10) => ({ status: "ok", message: null, plan: null, observedAt: at, source: "s", windows: [{ id: "w", short: "wk", long: "Weekly", percent: pct, resetsAt: null, durationSec: null }] });

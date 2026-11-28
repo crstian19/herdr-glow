@@ -2,14 +2,14 @@ import "./stubs/hooks.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { host, nodeOf, resetHost } from "./stubs/host.mjs";
-import { BUDGET_STEP, allowanceOf, applyBudgets, budgetFor, steppedBudget } from "../lib/budget.js";
-import { effectivePrefs, setBudget } from "../lib/prefs.js";
-import { barModel } from "../lib/view.js";
-import nan from "../providers/nan.js";
+import { BUDGET_STEP, allowanceOf, applyBudgets, budgetFor, steppedBudget } from "../../mods/usage-limits/lib/budget.js";
+import { effectivePrefs, setBudget } from "../../mods/usage-limits/lib/prefs.js";
+import { barModel } from "../../mods/usage-limits/lib/view.js";
+import nan from "../../mods/usage-limits/providers/nan.js";
 import { NOW } from "./_util.js";
 
-const { settingsPanel } = await import("../ui/settings.js");
-const { viewActions, KEY_PREFS } = await import("../actions.js");
+const { settingsPanel } = await import("../../mods/usage-limits/ui/settings.js");
+const { viewActions, KEY_PREFS } = await import("../../mods/usage-limits/actions.js");
 
 const report = (used, allowance = 20000) => nan.parse(JSON.stringify({ credits: {
   period_start: "2026-11-17T08:04:11Z", period_end: "2026-12-17T08:04:11Z", allowance, used, remaining: allowance - used, pack_credits: 0, frozen: false,

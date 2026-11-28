@@ -1,7 +1,7 @@
 process.env.TZ = "UTC";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timeLeft, level, pace, ago, tokens } from "../lib/format.js";
+import { timeLeft, level, pace, ago, tokens } from "../../mods/usage-limits/lib/format.js";
 
 const NOW = Date.UTC(2026, 10, 4, 8, 0, 0) / 1000;
 

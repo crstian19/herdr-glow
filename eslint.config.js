@@ -27,7 +27,7 @@ const layer = (patterns, message) => ({
 });
 
 export default [
-  { ignores: ['node_modules/**', '**/fixtures/**', '**/*.d.ts', 'docs/**', 'tests/**', 'mods/*/**', '!mods/usage-limits/**'] },
+  { ignores: ['node_modules/**', '**/fixtures/**', '**/*.d.ts', 'docs/**', 'test/insights/**', 'mods/*/**', '!mods/usage-limits/**'] },
   { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
   { files: SOURCES, ...js.configs.recommended },
   {
