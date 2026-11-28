@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barModel, cardModel } from "../lib/view.js";
-import { settingsRows } from "../lib/settings.js";
-import { effectivePrefs, toggleWindow } from "../lib/prefs.js";
-import agy from "../providers/agy.js";
-import { PROVIDERS } from "../providers/index.js";
+import { barModel, cardModel } from "../../mods/usage-limits/lib/view.js";
+import { settingsRows } from "../../mods/usage-limits/lib/settings.js";
+import { effectivePrefs, toggleWindow } from "../../mods/usage-limits/lib/prefs.js";
+import agy from "../../mods/usage-limits/providers/agy.js";
+import { PROVIDERS } from "../../mods/usage-limits/providers/index.js";
 import { NOW } from "./_util.js";
 
 const LATER = new Date((NOW + 3 * 86400) * 1000).toISOString();

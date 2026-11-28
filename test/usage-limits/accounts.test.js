@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accountTag, claudeAccounts } from "../lib/accounts.js";
-import { PROVIDERS, activeAccountId, claudeConfigDirs, providersFor } from "../providers/index.js";
-import { barModel, cardModel, chooseDensity } from "../lib/view.js";
-import { effectivePrefs } from "../lib/prefs.js";
-import { settingsRows, spendBarOn } from "../lib/settings.js";
+import { accountTag, claudeAccounts } from "../../mods/usage-limits/lib/accounts.js";
+import { PROVIDERS, activeAccountId, claudeConfigDirs, providersFor } from "../../mods/usage-limits/providers/index.js";
+import { barModel, cardModel, chooseDensity } from "../../mods/usage-limits/lib/view.js";
+import { effectivePrefs } from "../../mods/usage-limits/lib/prefs.js";
+import { settingsRows, spendBarOn } from "../../mods/usage-limits/lib/settings.js";
 import { NOW, claudeReply } from "./_util.js";
 
 const TWO = { claudeAccounts: [{ configDir: "~/.claude" }, { configDir: "~/.claude-work" }] };

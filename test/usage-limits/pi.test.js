@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import pi from "../providers/pi.js";
+import pi from "../../mods/usage-limits/providers/pi.js";
 import { HERE } from "./_util.js";
 
 const sec = (d) => Math.floor(d.getTime() / 1000);

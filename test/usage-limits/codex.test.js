@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import codex from "../providers/codex.js";
-import { PROVIDERS } from "../providers/index.js";
+import codex from "../../mods/usage-limits/providers/codex.js";
+import { PROVIDERS } from "../../mods/usage-limits/providers/index.js";
 import { NOW, read } from "./_util.js";
 
 test("descriptor and registry", () => {

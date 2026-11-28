@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AGENT_NAMES, parseSession, sessionView, sessionOnBar as sessionOnBarWithHints } from "../lib/session.js";
+import { AGENT_NAMES, parseSession, sessionView, sessionOnBar as sessionOnBarWithHints } from "../../mods/usage-limits/lib/session.js";
 
 const sessionOnBar = (...args) => sessionOnBarWithHints(...args).map(({ hint: _hint, ...rest }) => rest);
 

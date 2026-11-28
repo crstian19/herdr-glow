@@ -4,8 +4,8 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import nan, { planName } from "../providers/nan.js";
-import { PROVIDERS } from "../providers/index.js";
+import nan, { planName } from "../../mods/usage-limits/providers/nan.js";
+import { PROVIDERS } from "../../mods/usage-limits/providers/index.js";
 import { MOD, NOW, read } from "./_util.js";
 import { run } from "./_helpers.js";
 

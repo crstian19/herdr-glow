@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import opencodeGo from "../providers/opencode-go.js";
+import opencodeGo from "../../mods/usage-limits/providers/opencode-go.js";
 import { NOW, read } from "./_util.js";
 
 const reply = (usage) => JSON.stringify({ usage });

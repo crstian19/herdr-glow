@@ -7,7 +7,7 @@ const GIT_CORE = "C:/Program Files/Git/mingw64/libexec/git-core";
 const GIT_SH = "C:/Program Files/Git/bin/sh.exe";
 
 async function freshRunSh() {
-  const { runSh } = await import(`../io/sh.js?${Math.random()}`);
+  const { runSh } = await import(`../../mods/usage-limits/io/sh.js?${Math.random()}`);
   return runSh;
 }
 

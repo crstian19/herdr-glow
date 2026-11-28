@@ -9,7 +9,7 @@ import { HERE, read } from "./_util.js";
 process.env.TZ = "UTC";
 const CLOCK_MS = Date.UTC(2026, 10, 4, 8, 0, 0);
 Date.now = () => CLOCK_MS;
-const { default: UsageLimits } = await import("../main.js");
+const { default: UsageLimits } = await import("../../mods/usage-limits/main.js");
 
 const SNAPSHOT = join(HERE, "fixtures", "main-snapshot.json");
 const CHOICE = "0a1b2c3d-0000-4000-8000-00000000000a";

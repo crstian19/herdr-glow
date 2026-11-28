@@ -3,8 +3,8 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:usage && npm run test:insights",
-    "test:usage": "node --test \"mods/usage-limits/test/*.test.js\" && node --test \"test/quality/*.test.js\"",
-    "test:insights": "node --test \"tests/herdr-insights/*.test.mjs\"",
+    "test:usage": "node --test \"test/usage-limits/*.test.js\" && node --test \"test/quality/*.test.js\"",
+    "test:insights": "node --test \"test/insights/*.test.mjs\"",
     "lint": "eslint ."
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 export const ROOT = join(import.meta.dirname, '..', '..');
 
 const FIXTURES = /(^|\/)fixtures\//;
-const SCOPE = ['mods/usage-limits/', 'tools/', 'test/', 'eslint.config.js'];
+const SCOPE = ['mods/usage-limits/', 'tools/', 'test/usage-limits/', 'test/quality/', 'eslint.config.js'];
 const inScope = (path) => SCOPE.some((prefix) => path === prefix || path.startsWith(prefix));
 const TESTS = /(^|\/)test\//;
 const SHEBANG_SH = /^#!.*\bsh\b/;

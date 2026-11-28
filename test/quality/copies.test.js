@@ -19,7 +19,7 @@ function clones(cwd, dirs) {
 const describe = (d) => `${d.firstFile.name}:${d.firstFile.start}-${d.firstFile.end} = ${d.secondFile.name}:${d.secondFile.start}-${d.secondFile.end}`;
 
 test('no copied code: a repeat becomes one shared function', () => {
-  assert.deepEqual(clones(ROOT, ['mods/usage-limits', 'tools', 'test']).map(describe), []);
+  assert.deepEqual(clones(ROOT, ['mods/usage-limits', 'tools', 'test/usage-limits', 'test/quality']).map(describe), []);
 });
 
 const lines = (make) => `${Array.from({ length: 12 }, (_, i) => make(i)).join('\n')}\n`;

@@ -2,9 +2,9 @@ import "./stubs/hooks.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { nodeOf } from "./stubs/host.mjs";
-import { DEFAULT_MONO, cellCount, isHexColor, litCells, ramp, withMono } from "../lib/glow.js";
+import { DEFAULT_MONO, cellCount, isHexColor, litCells, ramp, withMono } from "../../mods/usage-limits/lib/glow.js";
 
-const { usageBar, divider, levelColor } = await import("../ui/kit.js");
+const { usageBar, divider, levelColor } = await import("../../mods/usage-limits/ui/kit.js");
 
 const VIOLET = "#6B50FF";
 const PINK = "#FF60FF";

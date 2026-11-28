@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import agy from "../providers/agy.js";
-import { PROVIDERS } from "../providers/index.js";
-import { segmentView } from "../lib/view.js";
+import agy from "../../mods/usage-limits/providers/agy.js";
+import { PROVIDERS } from "../../mods/usage-limits/providers/index.js";
+import { segmentView } from "../../mods/usage-limits/lib/view.js";
 import { HERE, NOW } from "./_util.js";
 import { alive, run } from "./_helpers.js";
 
