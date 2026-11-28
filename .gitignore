@@ -1,0 +1,8 @@
+# Written by Herdr into every mod folder it loads
+gpui-kit.d.ts
+herdr.d.ts
+jsconfig.json
+# Insights: optional local Node path, written per machine
+mods/insights/runtime.json
+node_modules/
+.DS_Store
