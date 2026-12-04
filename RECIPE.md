@@ -100,6 +100,11 @@ shipped `agents` and `pane` mods.
   [docs/usage-limits/RECIPE.md](docs/usage-limits/RECIPE.md) and
   [docs/insights/RECIPE.md](docs/insights/RECIPE.md); the changes in this repo are listed in
   README.md and NOTICE.md.
+- `mods/pokemon-agents` (optional, not in the layout): a bottom strip with one Pokémon per agent
+  from `agents()`, art downloaded on first use (see README). `tag.js` builds each name tag the
+  way Herdr's `tabs` mod builds a tab label: a pane name, else a tab name someone gave (one that
+  isn't the program's name), else the agent's live title without its status glyph, else the
+  space name.
 
 ## Watch out
 
@@ -123,7 +128,8 @@ shipped `agents` and `pane` mods.
 ## Done when
 
 - `herdr-app check` passes for `mods/glow`, `mods/glow-agents`, `mods/glow-pane`,
-  `mods/glow-status`, `mods/usage-limits` and `mods/insights`; `npm test` passes.
+  `mods/glow-status`, `mods/usage-limits`, `mods/insights` and `mods/pokemon-agents`;
+  `npm test` passes.
 - The status row reads "This computer · N agents • ctx … • Claude … • NaN …" with the
   palette hint at the far right, and the gap after "agents" matches the gaps between groups.
 - `layout.switch {name: "herdr-glow"}` shows the Future "herdr" logo and the HERDR header with

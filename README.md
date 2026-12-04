@@ -29,6 +29,10 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   **omp** and **Crush** sources, more model logos, and "Where it goes": tools over time,
   projects, providers with an estimated API value, efficiency, weekly API value and the
   biggest sessions.
+- **Pokémon agents** (`pokemon-agents`, optional, not in the layout): every agent is a pixel-art
+  Pokémon in a strip at the bottom of the window. Working ones walk, idle ones stroll and nap,
+  blocked ones call for you. Each one's tag reads like the tab bar: a name you gave, else the
+  agent's own title. Click one to go to its agent; right-click to pick which of the first 151 it is.
 - The spaces list, tabs, and Files and Changes panels are Herdr's own, unchanged.
 
 ## Install
@@ -46,6 +50,10 @@ cp themes/herdr-glow.json "$H/themes/"
 cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/usage-limits mods/insights "$H/mods/"
 herdr-app do layout.switch '{"name":"herdr-glow"}'
 ```
+
+Pokémon agents is optional. Copy `mods/pokemon-agents` to `$H/mods/` and add
+`{ "mod": "pokemon-agents" }` where you want the strip in your layout, for example right above the
+status row.
 
 Never overwrite your own files on a name clash: rename first. To switch between layouts, press
 `ctrl-shift-l`, or open Settings → Look. Your own layout stays as it is.
@@ -77,17 +85,24 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
   `~/.config/herdr-app/data/insights/`. No network. On other Herdr machines it installs a small
   collector under `~/.cache/herdr-insights/`; turn a machine off in its settings.
 
+- **pokemon-agents** ships no art. On first use it runs `curl` to download sprite sheets from
+  [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab) and menu icons from
+  [PokeAPI](https://github.com/PokeAPI/sprites) into `~/.config/herdr-app/data/pokemon-agents/`,
+  and cuts them into GIFs with ImageMagick (`magick`, or `convert` on version 6). Without
+  ImageMagick it shows names only.
+
 ## Development
 
 ```sh
 npm ci
-npm test            # usage-limits tests + its quality gate, then the Insights tests
+npm test            # usage-limits tests + its quality gate, then the Insights and Pokémon tests
 ```
 
 Every test lives under `test/`, one folder per subject:
 
 - `test/usage-limits/`: the usage bar mod
 - `test/insights/`: the Insights mod
+- `test/pokemon-agents/`: the Pokémon agents name tags
 - `test/quality/`: the quality gate, with its helpers in `tools/quality/`
 
 `mods/` holds only what gets installed.
@@ -109,6 +124,8 @@ don't receive Herdr's later updates to those mods.
 - The layout and the two cloned mods are based on Herdr's own (Apache-2.0).
 
 This project isn't affiliated with or endorsed by Charm. Crush and Charm are their trademarks.
+Pokémon and Pokémon names are trademarks of Nintendo, Creatures and Game Freak. This project isn't
+affiliated with or endorsed by them, and it ships none of their art.
 [NOTICE.md](NOTICE.md) has the details.
 
 The original work in this repo is MIT ([LICENSE](LICENSE)). Third-party parts keep their own
