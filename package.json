@@ -2,10 +2,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run test:usage && npm run test:insights && npm run test:pokemon",
+    "test": "npm run test:usage && npm run test:insights && npm run test:mods",
     "test:usage": "node --test \"test/usage-limits/*.test.js\" && node --test \"test/quality/*.test.js\"",
     "test:insights": "node --test \"test/insights/*.test.mjs\"",
-    "test:pokemon": "node --test \"test/pokemon-agents/*.test.js\"",
+    "test:mods": "node --test \"test/pokemon-agents/*.test.js\" \"test/glow-tabs/*.test.js\"",
     "lint": "eslint ."
   },
   "devDependencies": {

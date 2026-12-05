@@ -47,6 +47,11 @@ palette.
 `layouts/herdr-glow.json` is a modified copy of Herdr's shipped `main` layout. The SVG icons
 in `mods/glow-pane` come unchanged from the shipped `pane` mod.
 
+`mods/glow-tabs` is a modified copy of Herdr's shipped `tabs` mod (version 0.1.18): the tab
+label moves to `label.js`, where a tab named after its agent follows the agent's live title and,
+once the agent ends, the terminal's folder. Its window-button SVG icons come unchanged from the
+shipped `tabs` mod.
+
 `mods/glow-status` is derived from Herdr's shipped `workspace-status` mod: the same items and
 palette hint, split into two roles that size their own layout blocks.
 

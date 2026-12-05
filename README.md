@@ -33,7 +33,10 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   Pokémon in a strip at the bottom of the window. Working ones walk, idle ones stroll and nap,
   blocked ones call for you. Each one's tag reads like the tab bar: a name you gave, else the
   agent's own title. Click one to go to its agent; right-click to pick which of the first 151 it is.
-- The spaces list, tabs, and Files and Changes panels are Herdr's own, unchanged.
+- **Tab names** (`glow-tabs`): Herdr's tab bar, but a tab Herdr named after its agent
+  ("Codex", "omp") shows the agent's live title while it runs and the terminal's folder once it
+  ends, instead of the agent's name. Names you give stay.
+- The spaces list and the Files and Changes panels are Herdr's own, unchanged.
 
 ## Install
 
@@ -47,7 +50,7 @@ Or by hand, from the repo folder:
 H=~/.config/herdr-app
 cp layouts/herdr-glow.json layouts/herdr-glow.png "$H/layouts/"
 cp themes/herdr-glow.json "$H/themes/"
-cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/usage-limits mods/insights "$H/mods/"
+cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/glow-tabs mods/usage-limits mods/insights "$H/mods/"
 herdr-app do layout.switch '{"name":"herdr-glow"}'
 ```
 
@@ -64,14 +67,15 @@ Never overwrite your own files on a name clash: rename first. To switch between 
 H=~/.config/herdr-app
 rm -r "$H/layouts/herdr-glow.json" "$H/layouts/herdr-glow.png" "$H/themes/herdr-glow.json" \
       "$H/mods/glow" "$H/mods/glow-agents" "$H/mods/glow-pane" "$H/mods/glow-status" \
-      "$H/mods/usage-limits" "$H/mods/insights"
+      "$H/mods/glow-tabs" "$H/mods/usage-limits" "$H/mods/insights"
 ```
 
 ## What it does on your machine
 
 The glow mods (`glow`, `glow-agents`, `glow-pane`, `glow-status`) only draw: no network, no
 programs, no files outside their folders. The animation is native (`.frames()`), with no timers.
-`glow-status` resizes its own layout blocks with `layout.resize`.
+`glow-status` resizes its own layout blocks with `layout.resize`. `glow-tabs` asks Herdr which
+agents are installed (`knownAgents()`, as the + menu does) to tell agent-named tabs apart.
 
 The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/README.md) and
 [docs/insights](docs/insights/README.md) before installing them:
@@ -95,7 +99,7 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
 
 ```sh
 npm ci
-npm test            # usage-limits tests + its quality gate, then the Insights and Pokémon tests
+npm test            # usage-limits tests + its quality gate, then the Insights and other mod tests
 ```
 
 Every test lives under `test/`, one folder per subject:
@@ -103,6 +107,7 @@ Every test lives under `test/`, one folder per subject:
 - `test/usage-limits/`: the usage bar mod
 - `test/insights/`: the Insights mod
 - `test/pokemon-agents/`: the Pokémon agents name tags
+- `test/glow-tabs/`: the tab labels
 - `test/quality/`: the quality gate, with its helpers in `tools/quality/`
 
 `mods/` holds only what gets installed.
@@ -111,8 +116,8 @@ The quality gate (eslint, no comments, no copied code, shellcheck) covers `mods/
 and its tooling only. Insights' installer and packaging checks are not included: here it is
 installed with the rest of the layout.
 
-`glow-agents` and `glow-pane` are copies of Herdr's own `agents` and `pane` mods (0.1.18). They
-don't receive Herdr's later updates to those mods.
+`glow-agents`, `glow-pane` and `glow-tabs` are copies of Herdr's own `agents`, `pane` and `tabs`
+mods (0.1.18). They don't receive Herdr's later updates to those mods.
 
 ## Credits and license
 
