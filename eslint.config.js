@@ -27,7 +27,7 @@ const layer = (patterns, message) => ({
 });
 
 export default [
-  { ignores: ['node_modules/**', '**/fixtures/**', '**/*.d.ts', 'docs/**', 'test/insights/**', 'test/pokemon-agents/**', 'mods/*/**', '!mods/usage-limits/**'] },
+  { ignores: ['node_modules/**', '**/fixtures/**', '**/*.d.ts', 'docs/**', 'test/insights/**', 'test/pokemon-agents/**', 'test/glow-tabs/**', 'mods/*/**', '!mods/usage-limits/**'] },
   { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
   { files: SOURCES, ...js.configs.recommended },
   {

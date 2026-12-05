@@ -40,7 +40,7 @@ The layout is the shipped `main` layout with these changes. From left to right:
     - Then, in dim text separated by ` • `: the shown space's name, its branch, and
       "N agents".
     - "N need(s) you" in the blocked color when an agent is blocked.
-  - **Tabs** (shipped `tabs` mod) in a row with a 104px **Insights** button before them
+  - **Tabs** (`glow-tabs`) in a row with a 104px **Insights** button before them
     (`insights` with `props.mode: "toolbar"`), which opens the Insights dashboard tab.
   - **Panes**: cards with the `glow-pane` header.
   - **Files/Changes panel**, unchanged.
@@ -79,6 +79,7 @@ shipped `agents` and `pane` mods.
     `{ "mod": "glow", "props": { "role": "header" } }`.
   - The `agents` block uses `glow-agents`.
   - The pane header uses `glow-pane`.
+  - The tab bar uses `glow-tabs`.
 - `themes/herdr-glow.json`: the palette above.
 - `mods/glow`: one mod, two roles, read with `props().role`.
   - `logo.png` (360×159): the Future rendering above. To build it, place each glyph in its own
@@ -94,6 +95,11 @@ shipped `agents` and `pane` mods.
   draws the cells, and `ellipsis(color)` draws the ellipsis. They animate only with
   `.frames()`, never with a timer.
 
+- `mods/glow-tabs`: a clone of the shipped `tabs` mod. `label.js` decides each tab's text: a
+  name the person gave stays; a tab Herdr named after an agent (matched, without case, against
+  the names and keys from `knownAgents()`, the + menu's cache in shared `new-menu.agents` and the
+  running agents) shows the agent's live title while it runs, else the last part of the lead
+  terminal's folder, else its program.
 - `mods/glow-status`: the shipped `workspace-status`, split by `props.role` (`items` or
   `hint`) with `props.block` naming its own layout node.
 - `mods/usage-limits` and `mods/insights`: see their briefs in
@@ -128,7 +134,8 @@ shipped `agents` and `pane` mods.
 ## Done when
 
 - `herdr-app check` passes for `mods/glow`, `mods/glow-agents`, `mods/glow-pane`,
-  `mods/glow-status`, `mods/usage-limits`, `mods/insights` and `mods/pokemon-agents`;
+  `mods/glow-status`, `mods/glow-tabs`, `mods/usage-limits`, `mods/insights` and
+  `mods/pokemon-agents`;
   `npm test` passes.
 - The status row reads "This computer · N agents • ctx … • Claude … • NaN …" with the
   palette hint at the far right, and the gap after "agents" matches the gaps between groups.

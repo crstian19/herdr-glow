@@ -109,7 +109,7 @@
               "id": "insights-original-tabs",
               "type": "block",
               "content": {
-                "mod": "tabs"
+                "mod": "glow-tabs"
               },
               "size": {
                 "weight": 1
