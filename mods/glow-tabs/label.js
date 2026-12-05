@@ -5,7 +5,7 @@
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
 export const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 
-// Names and keys of the agents people start ("Claude Code" and "claude", "oh-my-pi" and "omp").
+// Names and keys of the agents people start ("Codex" and "codex", "oh-my-pi" and "omp").
 export function agentNames(lists) {
   const out = new Set();
   for (const list of lists) for (const p of list ?? []) {
