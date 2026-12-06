@@ -37,6 +37,11 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   ("Codex", "omp") shows the agent's live title while it runs and keeps its last title once it
   ends (also after a restart), instead of the agent's name. With no title seen, the terminal's
   folder. Names you give stay.
+- **Desktop notifications** (`glow-notify`, the layout's `"toast"`): Herdr's notifications go
+  to the system (`notify-send`) instead of a toast inside the window. The title is what the agent
+  was doing (its pane name, else its live title, tab name or folder), not "Claude Code
+  finished", which moves to the body. Click it to go to the agent. Needs `notify-send`
+  (libnotify); off Linux or without it, notifications stay in the window.
 - The spaces list and the Files and Changes panels are Herdr's own, unchanged.
 
 ## Install
@@ -51,7 +56,7 @@ Or by hand, from the repo folder:
 H=~/.config/herdr-app
 cp layouts/herdr-glow.json layouts/herdr-glow.png "$H/layouts/"
 cp themes/herdr-glow.json "$H/themes/"
-cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/glow-tabs mods/usage-limits mods/insights "$H/mods/"
+cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/glow-tabs mods/glow-notify mods/usage-limits mods/insights "$H/mods/"
 herdr-app do layout.switch '{"name":"herdr-glow"}'
 ```
 
@@ -68,7 +73,7 @@ Never overwrite your own files on a name clash: rename first. To switch between 
 H=~/.config/herdr-app
 rm -r "$H/layouts/herdr-glow.json" "$H/layouts/herdr-glow.png" "$H/themes/herdr-glow.json" \
       "$H/mods/glow" "$H/mods/glow-agents" "$H/mods/glow-pane" "$H/mods/glow-status" \
-      "$H/mods/glow-tabs" "$H/mods/usage-limits" "$H/mods/insights"
+      "$H/mods/glow-tabs" "$H/mods/glow-notify" "$H/mods/usage-limits" "$H/mods/insights"
 ```
 
 ## What it does on your machine
@@ -109,6 +114,7 @@ Every test lives under `test/`, one folder per subject:
 - `test/insights/`: the Insights mod
 - `test/pokemon-agents/`: the Pokémon agents name tags
 - `test/glow-tabs/`: the tab labels
+- `test/glow-notify/`: the desktop notification text and its click waiter
 - `test/quality/`: the quality gate, with its helpers in `tools/quality/`
 
 `mods/` holds only what gets installed.

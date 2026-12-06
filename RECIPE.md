@@ -106,6 +106,16 @@ shipped `agents` and `pane` mods.
   lead is a live agent, else any agent, else the first pane. `remember()` keeps those titles
   for every tab in every space in localStorage `titles`: saved at most every 2 s and never
   during `herdr-app check`; tabs missing from `spaces()` are kept, the oldest go past 300.
+- `mods/glow-notify`: the layout root's `"toast"`. On Linux it draws nothing: it sends each
+  notification to the desktop with `notify-send --app-name=Herdr` and closes its overlay. Off
+  Linux, or when notify-send can't start or exits non-zero, it draws a plain in-window toast
+  instead (click runs the action), so no notification is lost. `notice.js` picks the agent (the
+  action's `terminal`; only without one, the last-changed agent whose program name starts the
+  title; a named terminal that is gone keeps Herdr's text) and titles the notification with its pane name, live title (status glyph dropped), tab
+  name or folder; Herdr's own title and the space name become the body. With an action, a
+  detached `sh` waits on `notify-send --wait --action=default=Open` and runs
+  `herdr-app do <action> <args>` on click; a notify-send without `--action` (libnotify < 0.7.10)
+  shows it without the click. `info` uses normal urgency, so GNOME still shows a banner.
 - `mods/glow-status`: the shipped `workspace-status`, split by `props.role` (`items` or
   `hint`) with `props.block` naming its own layout node.
 - `mods/usage-limits` and `mods/insights`: see their briefs in
@@ -140,7 +150,7 @@ shipped `agents` and `pane` mods.
 ## Done when
 
 - `herdr-app check` passes for `mods/glow`, `mods/glow-agents`, `mods/glow-pane`,
-  `mods/glow-status`, `mods/glow-tabs`, `mods/usage-limits`, `mods/insights` and
+  `mods/glow-status`, `mods/glow-tabs`, `mods/glow-notify`, `mods/usage-limits`, `mods/insights` and
   `mods/pokemon-agents`;
   `npm test` passes.
 - The status row reads "This computer · N agents • ctx … • Claude … • NaN …" with the
