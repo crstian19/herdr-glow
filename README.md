@@ -34,8 +34,9 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   blocked ones call for you. Each one's tag reads like the tab bar: a name you gave, else the
   agent's own title. Click one to go to its agent; right-click to pick which of the first 151 it is.
 - **Tab names** (`glow-tabs`): Herdr's tab bar, but a tab Herdr named after its agent
-  ("Codex", "omp") shows the agent's live title while it runs and the terminal's folder once it
-  ends, instead of the agent's name. Names you give stay.
+  ("Codex", "omp") shows the agent's live title while it runs and keeps its last title once it
+  ends (also after a restart), instead of the agent's name. With no title seen, the terminal's
+  folder. Names you give stay.
 - The spaces list and the Files and Changes panels are Herdr's own, unchanged.
 
 ## Install
