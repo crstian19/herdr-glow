@@ -1,9 +1,10 @@
 // Herdr's tabs mod (0.1.18), with the tab label from label.js: a tab named after its agent
-// shows the agent's live title, and the folder once the agent ends.
+// shows the agent's live title, and its last title once the agent ends (kept in
+// localStorage "titles" across restarts), else the folder.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, knownAgents, agents, checking } from "herdr";
-import { label, agentNames } from "./label.js";
+import { spaces, panes, terminals, run, openOverlay, theme, window, shared, layout, settings, knownAgents, agents, checking } from "herdr";
+import { label, agentNames, remember, leadOf, endedAgents, loadTitles } from "./label.js";
 
 // Agents people start, as the + menu last saw them on every machine.
 const KNOWN = "new-menu.agents";
@@ -27,6 +28,14 @@ export default class Tabs extends View {
     this.scroll = ScrollHandle.new();
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
+    this.titles = loadTitles(localStorage.getItem("titles"));
+    this.titlesDirty = false;
+    // Titles change often while agents work: save at most every 2 s, never during a check.
+    if (!checking()) cx.timer.every(2000, () => {
+      if (!this.titlesDirty) return;
+      this.titlesDirty = false;
+      localStorage.setItem("titles", JSON.stringify(this.titles));
+    });
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
   }
 
@@ -96,10 +105,17 @@ export default class Tabs extends View {
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
     const names = agentNames([this.known, agents().map(a => a.program), ...Object.values(shared(KNOWN) ?? {})]);
+    const all = panes();
+    const ended = endedAgents(terminals());
+    const titles = checking() ? this.titles : remember(this.titles, spaces(), all, names, ended);
+    if (titles !== this.titles) {
+      this.titles = titles;
+      this.titlesDirty = true;
+    }
     const item = (c, i) => {
-      const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);
+      const lead = leadOf(c.id, all, ended);
       const program = lead?.program;
-      const name = label(c, lead, names);
+      const name = label(c, lead, names, titles[c.id], ended);
       return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(7).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))

@@ -98,8 +98,14 @@ shipped `agents` and `pane` mods.
 - `mods/glow-tabs`: a clone of the shipped `tabs` mod. `label.js` decides each tab's text: a
   name the person gave stays; a tab Herdr named after an agent (matched, without case, against
   the names and keys from `knownAgents()`, the + menu's cache in shared `new-menu.agents` and the
-  running agents) shows the agent's live title while it runs, else the last part of the lead
-  terminal's folder, else its program.
+  running agents) shows the agent's live title while it runs. A pane whose agent was killed
+  keeps the agent's program in `panes()`; when `terminals()` (herdr-core) gives that terminal a
+  non-agent program, it counts as ended. Once the agent ends, the tab shows its last telling
+  title over a shell or the dead agent (another program shows itself), else the last part of
+  the lead terminal's folder, else its program; an unnamed tab shows the last title too. The
+  lead is a live agent, else any agent, else the first pane. `remember()` keeps those titles
+  for every tab in every space in localStorage `titles`: saved at most every 2 s and never
+  during `herdr-app check`; tabs missing from `spaces()` are kept, the oldest go past 300.
 - `mods/glow-notify`: the layout root's `"toast"`. On Linux it draws nothing: it sends each
   notification to the desktop with `notify-send --app-name=Herdr` and closes its overlay. Off
   Linux, or when notify-send can't start or exits non-zero, it draws a plain in-window toast
