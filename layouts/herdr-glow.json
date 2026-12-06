@@ -1,5 +1,6 @@
 {
   "id": "root",
+  "toast": "glow-notify",
   "type": "row",
   "children": [
     {
