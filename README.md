@@ -29,10 +29,16 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   **omp** and **Crush** sources, more model logos, and "Where it goes": tools over time,
   projects, providers with an estimated API value, efficiency, weekly API value and the
   biggest sessions.
-- **Pokémon agents** (`pokemon-agents`, optional, not in the layout): every agent is a pixel-art
-  Pokémon in a strip at the bottom of the window. Working ones walk, idle ones stroll and nap,
-  blocked ones call for you. Each one's tag reads like the tab bar: a name you gave, else the
-  agent's own title. Click one to go to its agent; right-click to pick which of the first 151 it is.
+- **Pokémon agents** (`pokemon-agents`, optional, not in the layout; based on Mathieu Croset's mod
+  and Saif Harding's Pokémon agents plus): every agent is a pixel-art Pokémon in a strip at the
+  bottom of the window. Working ones
+  walk, idle ones stroll and nap, blocked ones call for you; a new agent's Pokémon arrives in a
+  Poké Ball. Each one's tag reads like the tab bar: a `support`/`fix` label, a name you gave, else
+  the agent's own title. Click one to go to its agent; right-click to pick which one it is (all
+  1025 up to Generation IX that have a walking sprite; search by name, number or `gen 4`), the cries (off by default, or Let's Go / Showdown) and a route from the games behind the
+  strip (off by default; Red/Blue to Emerald). With the strip in the
+  layout, the agents list (`glow-agents`) shows each agent's Pokémon face: determined while it
+  works, worried while it waits on you, happy when it's done.
 - **Tab names** (`glow-tabs`): Herdr's tab bar, but a tab Herdr named after its agent
   ("Codex", "omp") shows the agent's live title while it runs and keeps its last title once it
   ends (also after a restart), instead of the agent's name. With no title seen, the terminal's
@@ -95,11 +101,16 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
   `~/.config/herdr-app/data/insights/`. No network. On other Herdr machines it installs a small
   collector under `~/.cache/herdr-insights/`; turn a machine off in its settings.
 
-- **pokemon-agents** ships no art. On first use it runs `curl` to download sprite sheets from
-  [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab) and menu icons from
-  [PokeAPI](https://github.com/PokeAPI/sprites) into `~/.config/herdr-app/data/pokemon-agents/`,
-  and cuts them into GIFs with ImageMagick (`magick`, or `convert` on version 6). Without
-  ImageMagick it shows names only.
+- **pokemon-agents** ships no art. On first use it runs `curl` to download sprite sheets and
+  portraits from [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab), menu
+  icons and the Poké Ball from [PokeAPI](https://github.com/PokeAPI/sprites), route maps from
+  [VGMaps](https://www.vgmaps.com) and the ball's sounds into
+  `~/.config/herdr-app/data/pokemon-agents/`, and cuts them with ImageMagick (`magick`, or
+  `convert` on version 6). Cries (PokeAPI or Pokémon Showdown) are fetched only once you turn them
+  on, and need `ffmpeg` for the softer done chirp. Without ImageMagick it shows names only. With
+  cries on you also hear Herdr's own alert sounds; point them at
+  `mods/pokemon-agents/silent.mp3` in `settings.json` (`sounds.blocked`, `sounds.done`) to hear
+  only the Pokémon.
 
 ## Development
 
@@ -113,6 +124,7 @@ Every test lives under `test/`, one folder per subject:
 - `test/usage-limits/`: the usage bar mod
 - `test/insights/`: the Insights mod
 - `test/pokemon-agents/`: the Pokémon agents name tags
+- `test/glow-agents/`: the Pokémon face each agent row shows
 - `test/glow-tabs/`: the tab labels
 - `test/glow-notify/`: the desktop notification text and its click waiter
 - `test/quality/`: the quality gate, with its helpers in `tools/quality/`

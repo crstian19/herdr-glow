@@ -12,9 +12,13 @@ export function liveTitle(a) {
   return telling ? live : null;
 }
 
-// A name someone gave wins; Herdr names a tab after its program, and that
+// The terminal's "support" or "fix" label wins (`hc label t3 support=1234`: the ticket or fix the
+// agent was started for). Then a name someone gave; Herdr names a tab after its program, and that
 // one gives way to the agent's live title, as the tab bar and the agents list do.
-export function tagOf(a, tabs) {
+export function tagOf(a, tabs, labels = {}) {
+  const l = labels[a.address];
+  if (l?.support) return l.support;
+  if (l?.fix) return l.fix;
   if (a.pane_name) return a.pane_name;
   const t = tabs[a.tab];
   if (t?.named && t.name !== a.program?.name) return t.name;

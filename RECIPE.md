@@ -123,10 +123,25 @@ shipped `agents` and `pane` mods.
   [docs/insights/RECIPE.md](docs/insights/RECIPE.md); the changes in this repo are listed in
   README.md and NOTICE.md.
 - `mods/pokemon-agents` (optional, not in the layout): a bottom strip with one Pokémon per agent
-  from `agents()`, art downloaded on first use (see README). `tag.js` builds each name tag the
-  way Herdr's `tabs` mod builds a tab label: a pane name, else a tab name someone gave (one that
-  isn't the program's name), else the agent's live title without its status glyph, else the
-  space name.
+  from `agents()`, art downloaded on first use (see README). It is Pokémon agents plus v0.3.1
+  (scenery, Poké Ball entrances, cries) with local changes. `tag.js` builds each name tag: the
+  terminal's `support` or `fix` label, else what Herdr's `tabs` mod would show (a pane name, else a
+  tab name someone gave that isn't the program's name, else the agent's live title without its
+  status glyph, else the space name). Cries are off unless shared `pokemon-agents.cries-off` is
+  `false` (picking Let's Go or Showdown in the picker sets it); while off, nothing plays for a
+  blocked or done agent (Herdr's own sounds do) and no cries are downloaded. The scenery is off
+  unless shared `pokemon-agents.scene` is `shuffle` or a game id. A Poké Ball opens after at most
+  15 s even when its sprite can't come (failed download, no ImageMagick), and a ball whose agent
+  went away stops its wobble timer. Agents idle since Herdr started (no `changed_at`) sleep.
+  The `scale` prop of the earlier strip is gone. `init()` starts no downloads, probes or timers
+  under `herdr-app check`.
+- `mods/glow-agents/pokemon.js`: with the strip running, each agent row shows its Pokémon in
+  place of the program icon: a 32px rounded PMDCollab portrait (row 38px tall) whose face follows
+  the status (Determined working, Worried blocked, Happy done, else Normal; Normal or the first
+  face it has when missing), else the 22x16 menu icon. It reads the strip's shared state
+  (`pokemon-agents` panes, `pokemon-agents.portraits`, `pokemon-agents.icons`), only while the
+  active layout has a `pokemon-agents` block (that state outlives the strip); sub-agents and
+  agents without a Pokémon keep the program icon.
 
 ## Watch out
 
