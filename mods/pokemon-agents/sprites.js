@@ -11,7 +11,7 @@ const DATA = `${appHome()}/${DATA_REL}`;
 const PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
 const ICONS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons";
 // Bump when the GIF recipe changes, so old caches are rebuilt.
-const VERSION = 3;
+const VERSION = 4;
 
 // PMD sheets have one row per facing: 0 down, 1 down-right, 2 right, 3 up-right,
 // 4 up, 5 up-left, 6 left, 7 down-left. Walk sideways, stand facing the viewer.
@@ -97,13 +97,13 @@ async function cut(sheet, anim, row, scale, out) {
   await im("convert", [
     sheet, "-crop", `${n * anim.fw}x${anim.fh}+0+${y}`, "+repage",
     "-crop", `${anim.fw}x${anim.fh}`, "+repage",
-    "-filter", "point", "-resize", `${Math.round(anim.fw * scale)}x${Math.round(anim.fh * scale)}!`,
+    "-scale", `${scale * 100}%`,
     "-set", "delay", `%[fx:${delay}]`, "-set", "dispose", "Background", "-loop", "0", out,
   ]);
   const box = await im("convert", [out, "-coalesce", "-background", "none", "-flatten", "-format", "%@", "info:"]);
   const m = box.match(/(\d+)x(\d+)\+(-?\d+)\+(-?\d+)/);
-  const fw = Math.round(anim.fw * scale);
-  const fh = Math.round(anim.fh * scale);
+  const fw = anim.fw * scale;
+  const fh = anim.fh * scale;
   const bb = m ? { x: +m[3], y: +m[4], w: +m[1], h: +m[2] } : { x: 0, y: 0, w: fw, h: fh };
   return { w: fw, h: fh, box: bb };
 }

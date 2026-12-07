@@ -55,19 +55,17 @@ test("search by name (accents optional), by number or by generation", () => {
   assert.deepEqual(matches("g1").length, 151);
 });
 
-test("sprites are doubled like the original 151, or blown up as far as their size allows", () => {
+test("sprites are doubled like the original 151, or drawn 1:1 when too tall for their size", () => {
   assert.equal(spriteScale(24, heightOf(25)), 2, "Pikachu");
   assert.equal(spriteScale(36, heightOf(321)), 2, "Wailord, 1:1 before: smaller than Pikachu");
-  assert.equal(45 * spriteScale(45, heightOf(487)), MAX_SPRITE_HEIGHT, "Giratina fills the strip");
-  assert.equal(51 * spriteScale(51, heightOf(95)), MAX_SPRITE_HEIGHT, "Onix too");
-  assert.equal(31 * spriteScale(31, heightOf(425)), 56, "Drifloon, 40cm, isn't drawn 62px tall");
-  assert.equal(spriteScale(120, 5), 1, "never shrunk below 1:1");
+  assert.equal(spriteScale(45, heightOf(487)), 1, "Giratina would pass the ground line at 2x");
+  assert.equal(spriteScale(31, heightOf(425)), 1, "Drifloon, 40cm, isn't drawn 62px tall");
   assert.equal(spriteScale(0, 1), 2);
   for (let h = 1; h < 200; h++) {
     for (const m of [0.1, 0.5, 0.8, 1.5, 14.5]) {
       const s = spriteScale(h, m);
-      assert.ok(s >= 1 && s <= 2);
-      assert.ok(h * s <= Math.max(heightLimit(m), h) + 1e-9, `${h}px ${m}m`);
+      assert.ok(s === 1 || s === 2, "only whole steps keep the pixels even");
+      assert.ok(h * s <= Math.max(heightLimit(m), h), `${h}px ${m}m`);
     }
   }
 });
