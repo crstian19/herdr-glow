@@ -42,3 +42,15 @@ test("status glyphs are dropped, a leading bracket is kept", () => {
   assert.equal(clean("[web] login"), "[web] login");
   assert.equal(liveTitle(agent({ title: "π 🔍 Search docs" })), "π 🔍 Search docs");
 });
+
+test("a support or fix label on the terminal wins over every name and title", () => {
+  const named = tabs({ name: "Shorts", named: true });
+  assert.equal(tagOf(agent({ pane_name: "mine" }), named, { t1: { support: "1234" } }), "1234");
+  assert.equal(tagOf(agent(), named, { t1: { fix: "login-bug" } }), "login-bug");
+  assert.equal(tagOf(agent(), named, { t1: { support: "1234", fix: "x" } }), "1234");
+});
+
+test("labels on another terminal, or other labels, change nothing", () => {
+  assert.equal(tagOf(agent(), tabs(), { t9: { support: "1234" } }), "Fix the login form");
+  assert.equal(tagOf(agent(), tabs(), { t1: { where: "web / 1" } }), "Fix the login form");
+});

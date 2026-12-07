@@ -75,3 +75,22 @@ per-group hover panels. `icons/nan.png` is NaN's own mark, used to identify the 
 Crush sources, the shared SQLite scanner, extra model logos, and the "Where it goes" charts and
 API value table. Logos: Simple Icons (CC0) and, for Zhipu, Z.ai, Gemma and Xiaomi MiMo,
 Lobe Icons (MIT, Copyright (c) 2023 LobeHub; notice kept in each file).
+
+## Pokémon agents (Mathieu Croset) and Pokémon agents plus (Saif Harding)
+
+- Sources: https://github.com/mathieucroset/herdr-pokemon-agents and
+  https://github.com/SaifHarding/herdr-pokemon-agents-plus (v0.3.1)
+- License: MIT, Copyright (c) 2026 mathieucroset, Copyright (c) 2026 SaifHarding (full text in
+  `docs/pokemon-agents/LICENSE`; upstream changelog in `docs/pokemon-agents/CHANGELOG.md`)
+
+`mods/pokemon-agents` (strip, sprites, picker, scenery, Poké Ball entrances, cries) and
+`mods/glow-agents/pokemon.js` (the sidebar faces, from `pokemon-agents-list`) come from them.
+Changes: name tags from `tag.js` (support/fix label, else a name given, else the agent's live
+title), cries off by default and no copies of Herdr's sounds (Herdr's own play as usual), cries
+fetched only while on, no downloads or probes during `herdr-app check`, and the faces drawn in
+`glow-agents` instead of a separate agents list.
+
+The mod downloads, never ships, the art and sounds: PMD SpriteCollab sprites and portraits
+(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites and cries, Pokémon Showdown cries,
+VGMaps route maps, and Pokémon Essentials sound effects. Pokémon and related names are
+trademarks of Nintendo, Creatures and GAME FREAK; this is an unofficial fan mod.

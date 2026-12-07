@@ -3,6 +3,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { scramble, ellipsis, mono } from "./anim.js";
+import { pokemonOf, hasStrip } from "./pokemon.js";
 import { agents, terminals, panes, focused, spaces, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
 
 function find(node, id) {
@@ -74,6 +75,16 @@ function duration(ms) {
   if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
   return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
+}
+
+// The agent's Pokémon when the pokemon-agents strip gave it one: a 32 px portrait (its row grows
+// to POKEMON_ROW_H) or a 22x16 menu icon. Else null.
+const POKEMON_ROW_H = 38;
+const pokemonFor = (a, strip) => (strip ? pokemonOf(a, shared("pokemon-agents"), shared("pokemon-agents.portraits"), shared("pokemon-agents.icons")) : null);
+function pokemonPic(mon) {
+  if (mon?.kind === "portrait") return image(mon.path).size(32).rounded(7).flex_none().ml(-4);
+  if (mon?.kind === "icon") return h_flex().w(22).h(16).flex_none().items_center().justify_center().ml(-3).child(image(mon.path).w(22).h(16).flex_none());
+  return null;
 }
 
 // The agent's icon from the app's program table: a one-color glyph or a picture.
@@ -302,8 +313,10 @@ export default class Agents extends View {
       if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
     }
 
+    const strip = hasStrip(layout());
     const row = (a, i, subs = []) => {
-      const pic = icon(a.program, 16, t.foreground);
+      const mon = pokemonFor(a, strip);
+      const pic = pokemonPic(mon) ?? icon(a.program, 16, t.foreground);
       const more = detail.get(a.address);
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
@@ -350,7 +363,7 @@ export default class Agents extends View {
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
-        .h(30)
+        .h(mon?.kind === "portrait" ? POKEMON_ROW_H : 30)
         .flex_none()
         .rounded(8)
         .items_center()
