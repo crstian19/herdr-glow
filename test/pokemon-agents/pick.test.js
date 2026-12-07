@@ -58,7 +58,8 @@ test("search by name (accents optional), by number or by generation", () => {
 test("sprites are doubled like the original 151, or drawn 1:1 when too tall for their size", () => {
   assert.equal(spriteScale(24, heightOf(25)), 2, "Pikachu");
   assert.equal(spriteScale(36, heightOf(321)), 2, "Wailord, 1:1 before: smaller than Pikachu");
-  assert.equal(spriteScale(45, heightOf(487)), 1, "Giratina would pass the ground line at 2x");
+  assert.equal(spriteScale(45, heightOf(487)), 2, "Giratina, 90px doubled, isn't drawn smaller than Rhydon");
+  assert.equal(spriteScale(51, heightOf(95)), 1, "Onix, 102px doubled, would lose its head");
   assert.equal(spriteScale(31, heightOf(425)), 1, "Drifloon, 40cm, isn't drawn 62px tall");
   assert.equal(spriteScale(0, 1), 2);
   for (let h = 1; h < 200; h++) {

@@ -34,12 +34,13 @@ export function matches(query) {
 
 // How much a sprite is blown up on the strip: doubled, as the original 151 are, unless that makes
 // it taller than its real size allows; then drawn 1:1. Only whole steps: pixel art scaled in
-// between comes out with uneven pixels. Up to 88px (the strip's ground line, from the top) for
-// Pokémon of a metre or more, 64px under a metre, 56px under 60cm. PMDCollab already draws big
-// Pokémon bigger, so this keeps that order instead of drawing every sheet with a big frame 1:1
-// (Wailord came out smaller than Pikachu). The visible height is in sheet pixels: frames carry a
-// lot of padding, so the frame's own size says little.
-export const MAX_SPRITE_HEIGHT = 88;
+// between comes out with uneven pixels. Up to 92px for Pokémon of a metre or more, 64px under a
+// metre, 56px under 60cm. The ground line is 88px from the strip's top, so the tip of a wing or a
+// crest may be cut by up to 4px: Giratina and Groudon, 90px doubled, aren't drawn smaller than
+// Rhydon. PMDCollab already draws big Pokémon bigger, so this keeps that order instead of drawing
+// every sheet with a big frame 1:1 (Wailord came out smaller than Pikachu). The visible height is
+// in sheet pixels: frames carry a lot of padding, so the frame's own size says little.
+export const MAX_SPRITE_HEIGHT = 92;
 export const heightLimit = (metres) => (metres < 0.6 ? 56 : metres < 1 ? 64 : MAX_SPRITE_HEIGHT);
 export const spriteScale = (visibleHeight, metres = 1) => (!(visibleHeight > 0) || visibleHeight * 2 <= heightLimit(metres) ? 2 : 1);
 export const heightOf = (id) => (HEIGHT_DM[id - 1] ?? 10) / 10;
