@@ -3,13 +3,15 @@
 // ~/.config/herdr-app/data/pokemon-agents/, and cuts them into GIFs with ImageMagick.
 import { exec, appHome } from "herdr";
 import * as fs from "fs/promises";
+import { AVAILABLE } from "./names.js";
+import { spriteScale, heightOf } from "./pick.js";
 
 export const DATA_REL = "data/pokemon-agents";
 const DATA = `${appHome()}/${DATA_REL}`;
 const PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
 const ICONS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons";
 // Bump when the GIF recipe changes, so old caches are rebuilt.
-const VERSION = 1;
+const VERSION = 2;
 
 // PMD sheets have one row per facing: 0 down, 1 down-right, 2 right, 3 up-right,
 // 4 up, 5 up-left, 6 left, 7 down-left. Walk sideways, stand facing the viewer.
@@ -75,6 +77,12 @@ function resolve(anims, name) {
   return a && a.fw > 0 && a.fh > 0 ? a : null;
 }
 
+// The height the Pokémon fills in the first frame of walking right (row 2), in sheet pixels.
+async function walkHeight(sheet, walk) {
+  const h = await im("convert", [sheet, "-crop", `${walk.fw}x${walk.fh}+0+${2 * walk.fh}`, "+repage", "-trim", "-format", "%h", "info:"]);
+  return Number(h) || walk.fh;
+}
+
 // One facing of one animation as a looping GIF, pixel-doubled with nearest neighbour.
 // Returns its size and the box its visible pixels fill (feet = box bottom).
 async function cut(sheet, anim, row, scale, out) {
@@ -121,8 +129,7 @@ export async function loadSprite(id) {
   pick.Sleep = resolve(anims, "Sleep") ?? pick.Idle;
   const sheets = [...new Set(Object.values(pick).map((a) => a.name))];
   await curl(sheets.map((n) => [`${dir}/${n}.png`, `${base}/${n}-Anim.png`]));
-  // Big Pokémon (Onix, Gyarados...) have big frames: draw those at 1x.
-  const scale = walk.fh > 64 ? 1 : 2;
+  const scale = spriteScale(await walkHeight(`${dir}/${walk.name}.png`, walk), heightOf(id));
   const meta = { version: VERSION, id, scale };
   for (const [key, which, row] of CUTS) {
     const anim = pick[which];
@@ -150,7 +157,7 @@ const LATEST = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokem
 const CRY_OVERRIDES = { 25: "pikachu-starter", 133: "eevee-starter" };
 const cryFile = (id, set) => (CRY_OVERRIDES[id] ? `${id}-${CRY_OVERRIDES[id]}` : set === "letsgo" ? `letsgo-${id}` : String(id));
 const rawPath = (id, set) => `${DATA_REL}/cries/${cryFile(id, set)}.mp3`;
-const cryName = (name) => name.toLowerCase().replace("♀", "f").replace("♂", "m").replace(/[^a-z0-9]/g, "");
+const cryName = (name) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace("♀", "f").replace("♂", "m").replace(/[^a-z0-9]/g, "");
 
 // The cry as downloaded (kept, so the softened ones can be rebuilt).
 async function ensureRawCry(id, name, set) {
@@ -235,29 +242,70 @@ export async function ensurePortraits(id) {
     if (r.code === 0) have.push(e);
     else if (r.code !== 22) throw new Error(`portrait download failed (curl ${r.code})`); // 22: this face doesn't exist
   }
-  if (!have.length) throw new Error("no portraits");
+  // An empty list is kept too: a Pokémon with no portraits at all isn't asked for again.
   await fs.writeFile(haveFile, JSON.stringify(have));
   return have;
 }
 
-// The picker's menu icons (40x30, doubled when ImageMagick is there). One download for all 151.
+// The picker's menu icons (40x30, doubled when ImageMagick is there). PokeAPI has one file each
+// up to #809; later ones are cut from Showdown's icon sheet (40x30 cells, 12 a row, by Dex
+// number), which needs ImageMagick: without it they have no icon. The marker names the set, so
+// an older, smaller download is topped up.
 export const iconPath = (id) => `${DATA_REL}/icons/${id}.png`;
+const LAST_POKEAPI_ICON = 809;
+const ICON_SHEET = "https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png";
+const ICONS_VERSION = 2;
 
-export async function ensureIcons(count) {
-  const dir = `${DATA}/icons`;
-  const marker = `${dir}/ready`;
-  if (await fs.exists(marker).catch(() => false)) return;
-  await fs.mkdir(dir, { recursive: true });
-  const pairs = [];
-  for (let id = 1; id <= count; id++) pairs.push([`${dir}/${id}.png`, `${ICONS}/${id}.png`]);
-  const args = ["-sfL", "--retry", "2", "--connect-timeout", "10", "--parallel", "--parallel-max", "16"];
-  for (const [file, url] of pairs) args.push("-o", file, url);
-  const r = await exec("curl", args);
-  if (r.code !== 0) throw new Error(`icon download failed (curl ${r.code})`);
-  if (await imageMagick()) {
-    await im("mogrify", ["-scale", "200%", ...pairs.map(([file]) => file)]).catch(() => null);
+async function fromSheet(part, ids) {
+  const sheet = `${part}/sheet.png`;
+  await curl([[sheet, ICON_SHEET]]);
+  for (const id of ids) {
+    await im("convert", [sheet, "-crop", `40x30+${(id % 12) * 40}+${Math.floor(id / 12) * 30}`, "+repage", `${part}/${id}.png`]);
   }
-  await fs.writeFile(marker, String(Date.now()));
+  await exec("rm", ["-f", sheet]);
+}
+
+// Icons are made in a scratch folder and moved in finished, so a cut-off run never leaves a
+// half-made or twice-doubled icon; one run at a time (the strip and the picker both ask). Icons
+// that failed (a network hiccup, or no ImageMagick for the later ones) are tried again next time;
+// the marker is written once every one is there.
+async function makeIcons(ids) {
+  const dir = `${DATA}/icons`;
+  const marker = `${dir}/ready-v${ICONS_VERSION}`;
+  if (await fs.exists(marker).catch(() => false)) return;
+  const part = `${dir}/part`;
+  await exec("rm", ["-rf", part]);
+  await fs.mkdir(part, { recursive: true });
+  const has = async (file) => fs.exists(file).catch(() => false);
+  const missing = [];
+  for (const id of ids) if (!(await has(`${dir}/${id}.png`))) missing.push(id);
+  const pairs = missing.filter((id) => id <= LAST_POKEAPI_ICON).map((id) => [`${part}/${id}.png`, `${ICONS}/${id}.png`]);
+  if (pairs.length) {
+    const args = ["-sfL", "--retry", "2", "--connect-timeout", "10", "--parallel", "--parallel-max", "16"];
+    for (const [file, url] of pairs) args.push("-o", file, url);
+    await exec("curl", args);
+  }
+  const magick = await imageMagick();
+  const later = missing.filter((id) => id > LAST_POKEAPI_ICON);
+  if (magick && later.length) await fromSheet(part, later).catch(() => null);
+  const made = [];
+  for (const id of missing) if (await has(`${part}/${id}.png`)) made.push(`${part}/${id}.png`);
+  if (made.length) {
+    const doubled = magick && (await im("mogrify", ["-path", dir, "-scale", "200%", ...made]).then(() => true, () => false));
+    if (!doubled) {
+      const mv = await exec("mv", ["-f", ...made, `${dir}/`]);
+      if (mv.code !== 0) throw new Error(mv.stderr.trim() || "could not save the icons");
+    }
+  }
+  await exec("rm", ["-rf", part]);
+  if (made.length === missing.length) await fs.writeFile(marker, String(Date.now()));
+  else if (!made.length && pairs.length) throw new Error("icon download failed");
+}
+
+let iconsRun = null;
+export function ensureIcons(ids = AVAILABLE) {
+  iconsRun ??= makeIcons(ids).finally(() => { iconsRun = null; });
+  return iconsRun;
 }
 
 // The Poké Ball an agent's Pokémon comes out of: PokeAPI's item icon, pixel-doubled, cut with

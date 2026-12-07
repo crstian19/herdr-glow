@@ -4,7 +4,8 @@
 // (for an agent started while Herdr runs, with sound: the throw, a click on each rock, the ball opening, then its cry;
 // not for the ones already running when Herdr starts).
 // All cries are softened (sprites.js): the games' are loud and some are startling.
-// Click one to go to its agent; right-click to choose which of the first 151 it is, and which cries
+// Click one to go to its agent; right-click to choose which it is (any of the
+// 1025 up to Generation IX with a walking sprite: pick.js), and which cries
 // they all use: Off (the default here: shared "pokemon-agents.cries-off" is not false; no cries, chirps
 // or ball sounds, and Herdr's own blocked/done sounds play as usual), Let's Go or Showdown (shared
 // "pokemon-agents.cries"), and the scenery
@@ -19,7 +20,8 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { agents, terminals, spaces, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, playSound, checking } from "herdr";
-import { NAMES, COUNT, nameOf, dexNo } from "./names.js";
+import { NAMES, nameOf, dexNo } from "./names.js";
+import { freePick, isShown, matches } from "./pick.js";
 import { GAMES, sceneFor, sceneChoiceOf, ensureScene } from "./scenes.js";
 import { tagOf as tagFor } from "./tag.js";
 import { loadSprite, ensureIcons, iconPath, imageMagick, ensureCry, ensureChirp, ensurePortraits, CRY_SETS, crySetOf, ensureBall, BALL, ensureSfx } from "./sprites.js";
@@ -101,12 +103,11 @@ function assign(list) {
   const used = new Set();
   for (const a of list) {
     const id = saved[slotOf(a)];
-    if (id >= 1 && id <= COUNT) { ids[a.address] = id; used.add(id); }
+    if (isShown(id)) { ids[a.address] = id; used.add(id); }
   }
   for (const a of list) {
     if (ids[a.address]) continue;
-    let id = (hash(slotOf(a)) % COUNT) + 1;
-    for (let i = 0; i < COUNT && used.has(id); i++) id = (id % COUNT) + 1;
+    const id = freePick(hash(slotOf(a)), used);
     ids[a.address] = id;
     if (a.pane) fresh[a.pane] = id; // only remember agents that have a pane (sub-agents don't)
     used.add(id);
@@ -136,17 +137,6 @@ function moodOf(a, tabs, now) {
   // changed_at is null when nothing in the tab changed since the app started: idle all along.
   const changed = tabs[a.tab]?.changed_at;
   return changed == null || now - changed > SLEEP_AFTER ? "sleep" : "idle";
-}
-
-// Dex numbers whose name contains the search, or whose number starts with it ("25", "#025").
-function matches(query) {
-  const f = query.trim().toLowerCase().replace(/^#/, "");
-  const out = [];
-  for (let id = 1; id <= COUNT; id++) {
-    const name = NAMES[id - 1].toLowerCase();
-    if (!f || name.includes(f) || String(id) === f.replace(/^0+/, "") || String(id).padStart(3, "0").startsWith(f)) out.push(id);
-  }
-  return out;
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -182,7 +172,7 @@ export default class PokemonAgents extends View {
       cx.notify();
     });
     cx.spawn(async () => {
-      try { await ensureIcons(COUNT); if (!shared("pokemon-agents.icons")) setShared("pokemon-agents.icons", true); } catch {}
+      try { await ensureIcons(); if (!shared("pokemon-agents.icons")) setShared("pokemon-agents.icons", true); } catch {}
     });
     cx.spawn(async (cx) => {
       this.magick = !!(await imageMagick());
@@ -686,7 +676,7 @@ export default class PokemonAgents extends View {
   initPicker(cx) {
     this.filter = "";
     this.icons = "loading";
-    this.input = InputState.new({ placeholder: "Search by name or number…" });
+    this.input = InputState.new({ placeholder: "Search by name, number or gen 1–9…" });
     this.input.on("change", (_e, cx) => { this.filter = this.input.value(); cx.notify(); });
     this.input.on("submit", () => {
       const shown = matches(this.input.value());
@@ -696,7 +686,7 @@ export default class PokemonAgents extends View {
     cx.timer.after(300, () => this.input.focus());
     cx.spawn(async (cx) => {
       try {
-        await ensureIcons(COUNT);
+        await ensureIcons();
         this.icons = "ready";
       } catch {
         this.icons = "failed";

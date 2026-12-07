@@ -87,10 +87,11 @@ Lobe Icons (MIT, Copyright (c) 2023 LobeHub; notice kept in each file).
 `mods/glow-agents/pokemon.js` (the sidebar faces, from `pokemon-agents-list`) come from them.
 Changes: name tags from `tag.js` (support/fix label, else a name given, else the agent's live
 title), cries off by default and no copies of Herdr's sounds (Herdr's own play as usual), cries
-fetched only while on, no downloads or probes during `herdr-app check`, and the faces drawn in
-`glow-agents` instead of a separate agents list.
+fetched only while on, no downloads or probes during `herdr-app check`, the faces drawn in
+`glow-agents` instead of a separate agents list, and every generation up to #1025 instead of the
+first 151 (`pick.js`; names from PokeAPI's species data).
 
 The mod downloads, never ships, the art and sounds: PMD SpriteCollab sprites and portraits
-(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites and cries, Pokémon Showdown cries,
+(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites and cries, Pokémon Showdown cries and menu icons,
 VGMaps route maps, and Pokémon Essentials sound effects. Pokémon and related names are
 trademarks of Nintendo, Creatures and GAME FREAK; this is an unofficial fan mod.

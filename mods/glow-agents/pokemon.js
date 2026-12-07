@@ -8,10 +8,11 @@
 export const FACE = { working: "Determined", blocked: "Worried", done: "Happy" };
 
 const pad = (id) => String(id).padStart(4, "0");
+const LAST_DEX = 1025;
 
 export function pokemonOf(a, strip, portraits, iconsReady) {
   const id = a?.pane ? strip?.panes?.[a.pane] : null;
-  if (!Number.isInteger(id) || id < 1 || id > 151) return null;
+  if (!Number.isInteger(id) || id < 1 || id > LAST_DEX) return null;
   const have = portraits?.[id];
   if (Array.isArray(have) && have.length) {
     const want = FACE[a.status] ?? "Normal";

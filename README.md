@@ -34,8 +34,8 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   bottom of the window. Working ones
   walk, idle ones stroll and nap, blocked ones call for you; a new agent's Pokémon arrives in a
   Poké Ball. Each one's tag reads like the tab bar: a `support`/`fix` label, a name you gave, else
-  the agent's own title. Click one to go to its agent; right-click to pick which of the first 151
-  it is, the cries (off by default, or Let's Go / Showdown) and a route from the games behind the
+  the agent's own title. Click one to go to its agent; right-click to pick which one it is (all
+  1025 up to Generation IX that have a walking sprite; search by name, number or `gen 4`), the cries (off by default, or Let's Go / Showdown) and a route from the games behind the
   strip (off by default; Red/Blue to Emerald). With the strip in the
   layout, the agents list (`glow-agents`) shows each agent's Pokémon face: determined while it
   works, worried while it waits on you, happy when it's done.

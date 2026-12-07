@@ -25,7 +25,7 @@ test("with no portraits the menu icon shows, once the strip has fetched the icon
 });
 
 test("without the strip, or for an agent it hasn't named, the program icon stays", () => {
-  for (const s of [undefined, null, {}, { panes: {} }, { panes: { p1: 0 } }, { panes: { p1: 152 } }, { panes: { p1: "25" } }]) {
+  for (const s of [undefined, null, {}, { panes: {} }, { panes: { p1: 0 } }, { panes: { p1: 1026 } }, { panes: { p1: "25" } }]) {
     assert.equal(pokemonOf(agent("working"), s, { 25: ALL }, true), null, JSON.stringify(s));
   }
   assert.equal(pokemonOf(agent("working", null), strip, { 25: ALL }, true), null);
