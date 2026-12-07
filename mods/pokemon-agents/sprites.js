@@ -1,7 +1,7 @@
 // Fetches and prepares the art. Nothing Pokémon ships with this mod: on first use it
 // downloads sprite sheets from PMDCollab's SpriteCollab and menu icons from PokeAPI into
 // ~/.config/herdr-app/data/pokemon-agents/, and cuts them into GIFs with ImageMagick.
-import { exec, appHome } from "herdr";
+import { exec, appHome, settings } from "herdr";
 import * as fs from "fs/promises";
 import { AVAILABLE } from "./names.js";
 import { spriteScale, heightOf } from "./pick.js";
@@ -11,7 +11,7 @@ const DATA = `${appHome()}/${DATA_REL}`;
 const PMD = "https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite";
 const ICONS = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-vii/icons";
 // Bump when the GIF recipe changes, so old caches are rebuilt.
-const VERSION = 5;
+const VERSION = 6;
 
 // PMD sheets have one row per facing: 0 down, 1 down-right, 2 right, 3 up-right,
 // 4 up, 5 up-left, 6 left, 7 down-left. Walk sideways, stand facing the viewer.
@@ -83,9 +83,14 @@ async function walkHeight(sheet, walk) {
   return Number(h) || walk.fh;
 }
 
-// One facing of one animation as a looping GIF, pixel-doubled with nearest neighbour.
-// Returns its size and the box its visible pixels fill (feet = box bottom).
-async function cut(sheet, anim, row, scale, out) {
+// Herdr's zoom (settings.json): sprites are made at the screen's pixels, so they're shown 1:1
+// and stay sharp. Drawn at 2x and zoomed 120%, a GIF was resampled by the GPU and came out soft.
+export const screenZoom = () => (Number(settings()?.zoom) > 0 ? Number(settings().zoom) : 1);
+
+// One facing of one animation as a looping GIF, blown up with nearest neighbour to `scale` times
+// the zoom. Returns its size and the box its visible pixels fill (feet = box bottom), in the
+// strip's unzoomed units.
+async function cut(sheet, anim, row, scale, out, zoom = 1) {
   const [w, h] = (await im("identify", ["-format", "%w %h", sheet])).split(" ").map(Number);
   const rows = Math.max(1, Math.floor(h / anim.fh));
   const cols = Math.max(1, Math.floor(w / anim.fw));
@@ -94,18 +99,19 @@ async function cut(sheet, anim, row, scale, out) {
   // Durations are game frames (1/60 s); GIF delays are 1/100 s.
   const cs = (anim.durations.length ? anim.durations : [10]).slice(0, n).map((d) => Math.max(2, Math.round((d * 100) / 60)));
   const delay = cs.slice(0, -1).map((c, i) => `t==${i}?${c}:`).join("") + cs[cs.length - 1];
+  const pw = Math.round(anim.fw * scale * zoom);
+  const ph = Math.round(anim.fh * scale * zoom);
   await im("convert", [
     sheet, "-crop", `${n * anim.fw}x${anim.fh}+0+${y}`, "+repage",
     "-crop", `${anim.fw}x${anim.fh}`, "+repage",
-    "-scale", `${scale * 100}%`,
+    "-filter", "point", "-resize", `${pw}x${ph}!`,
     "-set", "delay", `%[fx:${delay}]`, "-set", "dispose", "Background", "-loop", "0", out,
   ]);
   const box = await im("convert", [out, "-coalesce", "-background", "none", "-flatten", "-format", "%@", "info:"]);
   const m = box.match(/(\d+)x(\d+)\+(-?\d+)\+(-?\d+)/);
-  const fw = anim.fw * scale;
-  const fh = anim.fh * scale;
-  const bb = m ? { x: +m[3], y: +m[4], w: +m[1], h: +m[2] } : { x: 0, y: 0, w: fw, h: fh };
-  return { w: fw, h: fh, box: bb };
+  const bb = m ? { x: +m[3], y: +m[4], w: +m[1], h: +m[2] } : { x: 0, y: 0, w: pw, h: ph };
+  const u = (v) => v / zoom;
+  return { w: u(pw), h: u(ph), box: { x: u(bb.x), y: u(bb.y), w: u(bb.w), h: u(bb.h) } };
 }
 
 // Builds (once) and returns the sprite set for a Pokémon: { walkR, walkL, idleR, idleL, sleep },
@@ -116,7 +122,7 @@ export async function loadSprite(id) {
   if (await fs.exists(metaFile).catch(() => false)) {
     try {
       const meta = JSON.parse(await fs.readFile(metaFile, "utf8"));
-      if (meta.version === VERSION) return meta;
+      if (meta.version === VERSION && meta.zoom === screenZoom()) return meta;
     } catch {}
   }
   await fs.mkdir(dir, { recursive: true });
@@ -130,11 +136,13 @@ export async function loadSprite(id) {
   const sheets = [...new Set(Object.values(pick).map((a) => a.name))];
   await curl(sheets.map((n) => [`${dir}/${n}.png`, `${base}/${n}-Anim.png`]));
   const scale = spriteScale(await walkHeight(`${dir}/${walk.name}.png`, walk), heightOf(id));
-  const meta = { version: VERSION, id, scale };
+  const zoom = screenZoom();
+  await exec("find", [dir, "-maxdepth", "1", "-name", "*.gif", "-delete"]);
+  const meta = { version: VERSION, id, scale, zoom };
   for (const [key, which, row] of CUTS) {
     const anim = pick[which];
-    const file = `${key}.gif`;
-    const size = await cut(`${dir}/${anim.name}.png`, anim, row, scale, `${dir}/${file}`);
+    const file = `${key}-z${Math.round(zoom * 100)}.gif`;
+    const size = await cut(`${dir}/${anim.name}.png`, anim, row, scale, `${dir}/${file}`, zoom);
     meta[key] = { path: `${DATA_REL}/sprites/${pad(id)}/${file}`, ...size };
   }
   await fs.writeFile(metaFile, JSON.stringify(meta));

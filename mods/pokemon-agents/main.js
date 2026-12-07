@@ -194,7 +194,7 @@ export default class PokemonAgents extends View {
   // Loads one Pokémon's sprites in the background; a failed one retries after a minute.
   want(id, cx) {
     const cur = this.sprites[id];
-    if (cur === "loading" || (cur && !cur.error)) return;
+    if (cur === "loading" || (cur && !cur.error && cur.zoom === zoom())) return;
     if (cur?.error && Date.now() - cur.at < 60000) return;
     this.sprites[id] = "loading";
     cx.spawn(async (cx) => {
@@ -600,8 +600,10 @@ export default class PokemonAgents extends View {
           : m.moving ? (m.dir === "r" ? meta.walkR : meta.walkL)
           : (m.dir === "r" ? meta.idleR : meta.idleL);
         // Stand the sprite's visible feet on the ground line, centered on its visible body.
-        const left = SLOT / 2 - (s.box.x + s.box.w / 2);
-        const top = ground - (s.box.y + s.box.h);
+        // On whole screen pixels, so the GIF (made at the screen's pixels) isn't resampled.
+        const z = zoom();
+        const left = Math.round((SLOT / 2 - (s.box.x + s.box.w / 2)) * z) / z;
+        const top = Math.round((ground - (s.box.y + s.box.h)) * z) / z;
         headY = ground - s.box.h;
         const shadowW = Math.max(14, Math.round(s.box.w * 0.7));
         body = div()
@@ -635,7 +637,7 @@ export default class PokemonAgents extends View {
           .top(0)
           .h_full()
           .w(SLOT)
-          .left(x - SLOT / 2)
+          .left(Math.round((x - SLOT / 2) * zoom()) / zoom())
           .transition("left", { duration: Math.max(1, Math.round(m.moving ? m.dur : m.dur || 150)), easing: "linear" })
           .cursor_pointer()
           .on_hover((h, cx) => {
