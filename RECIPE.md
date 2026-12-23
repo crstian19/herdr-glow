@@ -137,7 +137,9 @@ shipped `agents` and `pane` mods.
   under `herdr-app check`.
 - The Pokémon game, in the same mod. `progress.js` holds every rule and `summary.js` every number
   the PC shows, both pure and tested; `game.js` reads and writes the save (shared
-  `pokemon-agents.save`); `pc.js` draws the PC (1080x720 dialog); `dex.js` and the generated
+  `pokemon-agents.save`); `pc.js` draws the PC (1080x720 dialog); `balls.js`
+  works out which ball each Pokémon comes in (nothing saved: it follows from how it was met);
+  `dex.js` and the generated
   `species.js` hold types, evolutions, regions and medals. To rebuild `species.js`, download
   `pokemon_species.csv`, `pokemon_evolution.csv` and `pokemon_types.csv` from PokeAPI's
   `data/v2/csv` and run `node tools/pokedex/build.mjs <folder> mods/pokemon-agents/species.js`.

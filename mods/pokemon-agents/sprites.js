@@ -358,14 +358,16 @@ export function ensureMedal(art) {
 // ImageMagick into a still, wobble frames (tilted at 2x so the pixels stay square) and an open ball
 // (lid up, light inside). The wobble is stills the strip steps through itself, so its shake sound
 // lands on each rock: l1/l2 tilted one way, r1/r2 the other. All 60x60; the ball's bottom sits at y=48, centered at x=30. Cached, meta.json last.
-const BALL_ICON = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png";
+const ballIcon = (kind) => `${POKEAPI}/items/${kind}-ball.png`;
 const BALL_VERSION = 2;
 export const BALL = { w: 60, h: 60, feet: 48, cx: 30, ball: 36 };
 
-export async function ensureBall() {
-  const dir = `${DATA}/ball`;
+// `kind`: one of balls.js; each in its own folder, the plain one straight in ball/.
+export async function ensureBall(kind = "poke") {
+  const folder = kind === "poke" ? "ball" : `ball/${kind}`;
+  const dir = `${DATA}/${folder}`;
   const metaFile = `${dir}/meta.json`;
-  const rel = (f) => `${DATA_REL}/ball/${f}`;
+  const rel = (f) => `${DATA_REL}/${folder}/${f}`;
   if (await fs.exists(metaFile).catch(() => false)) {
     try {
       const meta = JSON.parse(await fs.readFile(metaFile, "utf8"));
@@ -375,7 +377,7 @@ export async function ensureBall() {
   if (!(await imageMagick())) throw new Error("ImageMagick not found");
   await fs.mkdir(dir, { recursive: true });
   const src = `${dir}/icon.png`;
-  await curl([[src, BALL_ICON]]);
+  await curl([[src, ballIcon(kind)]]);
   const big = `${dir}/big.png`;
   await im("convert", [src, "-scale", "200%", big]);
   const turn = ["-background", "none", "-virtual-pixel", "transparent", "-filter", "point", "-interpolate", "nearest", "-distort", "SRT"];

@@ -98,6 +98,6 @@ the box, medals, eggs, achievements and the PC (`progress.js`, `summary.js`, `ga
 PokéAPI contributors; full text in `docs/pokemon-agents/LICENSE-pokeapi.md`).
 
 The mod downloads, never ships, the art and sounds: PMD SpriteCollab sprites and portraits
-(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites (menu icons, front sprites, medals, egg) and cries, Pokémon Showdown cries and menu icons,
+(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites (menu icons, front sprites, medals, egg, balls) and cries, Pokémon Showdown cries and menu icons,
 VGMaps route maps, and Pokémon Essentials sound effects. Pokémon and related names are
 trademarks of Nintendo, Creatures and GAME FREAK; this is an unofficial fan mod.

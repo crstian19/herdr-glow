@@ -21,6 +21,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { agents, terminals, machines, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, notify, exec, playSound, checking } from "herdr";
 import { NAMES, nameOf, dexNo } from "./names.js";
+import { ballFor } from "./balls.js";
 import { freePick, isShown, matches } from "./pick.js";
 import { GAMES, sceneFor, sceneChoiceOf, ensureScene } from "./scenes.js";
 import * as P from "./progress.js";
@@ -168,6 +169,7 @@ export default class PokemonAgents extends View {
     this.startedAt = Date.now();
     this.sfx = {}; // the ball's sounds: { throw?, open? }
     this.ball = null; // Poké Ball art: null loading, meta, or false (none: Pokémon just appear)
+    this.balls = {}; // the other balls' art, by kind (balls.js): null loading, else meta
     // Local change: during `herdr-app check`, don't download or probe for ImageMagick.
     if (checking()) return;
     cx.spawn(async () => { try { this.sfx = await ensureSfx(); } catch {} });
@@ -448,7 +450,8 @@ export default class PokemonAgents extends View {
   enter(m, id, mon, now, cx) {
     const e = m.enter;
     if (this.ball === false) { delete m.enter; return true; } // no ball art: appear as before
-    if (!this.ball) e.at = Math.max(e.at, now + 1); // ball art still loading
+    e.art ??= this.ballArt(ballFor(mon?.uid ?? id, mon ?? { id }), cx);
+    if (!e.art) e.at = Math.max(e.at, now + 1); // ball art still loading
     // It opens once it's wobbled long enough, its sprite is ready, and it's at rest between rocks.
     const at = wobbleAt(now - e.at - ENTER.drop).i;
     const rest = at === 0 || at === WOBBLE.length - 1; // not the beat between the two rocks
@@ -483,6 +486,16 @@ export default class PokemonAgents extends View {
     return true;
   }
 
+  // The art of a kind of ball; null while it loads. One that can't be made is a plain Poké Ball.
+  ballArt(kind, cx) {
+    if (!this.ball || kind === "poke") return this.ball || null;
+    if (this.balls[kind] === undefined) {
+      this.balls[kind] = null;
+      cx.spawn(async () => { this.balls[kind] = await ensureBall(kind).catch(() => this.ball); });
+    }
+    return this.balls[kind];
+  }
+
   // Steps a wobbling ball through its frames on time (the 250 ms tick is too coarse), clicking on each rock.
   rock(e, cx) {
     const step = (cx) => {
@@ -500,8 +513,9 @@ export default class PokemonAgents extends View {
 
   // The Poké Ball: falls in on a spring, wobbles, then (open) hops up and fades behind its Pokémon.
   ballOf(a, stage, seed, ground) {
-    const b = this.ball;
-    const frame = b.frames?.[WOBBLE[this.mons[a.address]?.enter?.frame ?? 0][0]] ?? b.still;
+    const e = this.mons[a.address]?.enter;
+    const b = e?.art ?? this.ball;
+    const frame = b.frames?.[WOBBLE[e?.frame ?? 0][0]] ?? b.still;
     const src = stage === "drop" ? b.still : stage === "wobble" ? frame : b.open;
     const gone = stage === "pop" && seed !== "pop";
     const shadow = Math.round(BALL.ball * 0.7);
@@ -687,7 +701,7 @@ export default class PokemonAgents extends View {
       let body;
       let headY = ground - 40;
       const e = m.enter && this.ball !== false ? m.enter : null;
-      const stage = e ? (this.ball ? stageOf(e, now) : "wait") : null;
+      const stage = e ? (e.art ? stageOf(e, now) : "wait") : null;
       if (stage === "wait") {
         body = div();
       } else if (stage === "drop" || stage === "wobble" || (stage === "pop" && !meta?.walkR)) {

@@ -39,6 +39,8 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   strip (off by default; Red/Blue to Emerald). With the strip in the
   layout, the agents list (`glow-agents`) shows each agent's Pokémon face: determined while it
   works, worried while it waits on you, happy when it's done.
+  Each comes in its own ball, one of 27: a Master Ball for legendaries (and the odd lucky one), a
+  Dusk Ball at night, others by type.
   Your work trains them: each turn an agent finishes is experience (a sub-agent's turns train its
   parent's Pokémon), so they level up and evolve at the games' levels, and how an agent works
   gives its Pokémon a personality. Close an agent and its Pokémon waits in the box, level and
@@ -112,7 +114,7 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
 
 - **pokemon-agents** ships no art. On first use it runs `curl` to download sprite sheets and
   portraits from [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab), menu
-  icons, front sprites, medals, the egg and the Poké Ball from [PokeAPI](https://github.com/PokeAPI/sprites), route maps from
+  icons, front sprites, medals, the egg and the balls from [PokeAPI](https://github.com/PokeAPI/sprites), route maps from
   [VGMaps](https://www.vgmaps.com) and the ball's sounds into
   `~/.config/herdr-app/data/pokemon-agents/`, and cuts them with ImageMagick (`magick`, or
   `convert` on version 6). Cries (PokeAPI or Pokémon Showdown) are fetched only once you turn them
