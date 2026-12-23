@@ -74,3 +74,7 @@ test("sprites are doubled like the original 151, or drawn 1:1 when too tall for 
 test("a bigger Pokémon is never given a smaller limit", () => {
   for (let dm = 1; dm < 200; dm++) assert.ok(heightLimit(dm / 10) <= heightLimit((dm + 1) / 10));
 });
+
+test("with generations off, the fallback pick keeps to the ones that are on", () => {
+  for (let slot = 0; slot < 5000; slot += 37) assert.ok([1, 3].includes(generationOf(freePick(slot * 2654435761, new Set(), [2, 4, 5, 6, 7, 8, 9]))));
+});

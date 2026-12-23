@@ -1,1 +1,42 @@
-{ "place": "bottom", "size": 112 }
+{
+  "place": "bottom",
+  "size": 112,
+  "palette": [
+    {
+      "title": "Pokémon PC",
+      "command": "pokemon-agents.pc",
+      "group": "Pokémon",
+      "words": "box team"
+    },
+    {
+      "title": "Pokédex",
+      "command": "pokemon-agents.pc-dex",
+      "group": "Pokémon",
+      "words": "pokedex species"
+    },
+    {
+      "title": "Pokémon medals",
+      "command": "pokemon-agents.pc-medals",
+      "group": "Pokémon",
+      "words": "badges gym regions"
+    },
+    {
+      "title": "Pokémon achievements and eggs",
+      "command": "pokemon-agents.pc-goals",
+      "group": "Pokémon",
+      "words": "egg goals"
+    },
+    {
+      "title": "Pokémon stats",
+      "command": "pokemon-agents.pc-stats",
+      "group": "Pokémon",
+      "words": "turns charts"
+    },
+    {
+      "title": "Pokémon settings",
+      "command": "pokemon-agents.pc-settings",
+      "group": "Pokémon",
+      "words": "generations regions options"
+    }
+  ]
+}

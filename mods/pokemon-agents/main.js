@@ -19,14 +19,15 @@
 // menu icons (shared "pokemon-agents.icons").
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
-import { agents, terminals, spaces, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, playSound, checking } from "herdr";
+import { agents, terminals, machines, theme, settings, run, props, shared, setShared, openOverlay, closeOverlay, nextCommand, notify, exec, playSound, checking } from "herdr";
 import { NAMES, nameOf, dexNo } from "./names.js";
 import { freePick, isShown, matches } from "./pick.js";
 import { GAMES, sceneFor, sceneChoiceOf, ensureScene } from "./scenes.js";
-import { tagOf as tagFor } from "./tag.js";
+import * as P from "./progress.js";
+import { KEY, GITHUB_KEY, savedPicks, rawGame, game, commit, tabsById, labelsByAddress, tagOf } from "./game.js";
+import { initPc, renderPc, PC_SIZE } from "./pc.js";
 import { loadSprite, ensureIcons, iconPath, imageMagick, ensureCry, ensureChirp, ensurePortraits, CRY_SETS, crySetOf, ensureBall, BALL, ensureSfx } from "./sprites.js";
 
-const KEY = "pokemon-agents"; // shared state: { panes: { <pane id>: <dex number> } }
 const SLOT = 128; // width of one Pokémon's column (sprite + name tag)
 const LABEL_H = 18; // name tag under the feet
 const FEET = 24; // ground line, px above the strip's bottom
@@ -42,6 +43,11 @@ const sceneChoice = () => sceneChoiceOf(shared(SCENE_KEY));
 const SCENE_DIM = 0.5; // how much of the theme's chrome lies over the scene, so the Pokémon stand out
 // A theme color with an alpha ("cc"); colors that aren't #rrggbb are left as they are.
 const alpha = (c, a) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c + a : c);
+const SYNC_EVERY = 1000; // how often finished turns are looked for
+const BOX_AFTER = 60000; // an agent gone this long hands its Pokémon to the box
+const LEVEL_SHOWN = 5000; // how long "Lv 12!" stays over a Pokémon
+const MERGED_EVERY = 30 * 60 * 1000; // how often GitHub is asked for merged pull requests
+const TOAST_LINES = 5;
 const CRY_GAP = 1500; // at most one cry this often, when several agents block at once
 // The entrance, in ms: several arriving together come one after another; the ball falls, wobbles at
 // least this long (longer while the sprite downloads), then is open while the Pokémon grows out of it.
@@ -77,11 +83,6 @@ function stageOf(e, now) {
 
 const slotOf = (a) => a.pane || a.address;
 
-function savedPicks() {
-  const s = shared(KEY);
-  return s && typeof s === "object" && s.panes && typeof s.panes === "object" ? s.panes : {};
-}
-
 function savePicks(update) {
   const next = { ...savedPicks(), ...update };
   const keys = Object.keys(next);
@@ -89,14 +90,10 @@ function savePicks(update) {
   setShared(KEY, { panes: next });
 }
 
-function hash(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-// Saved picks first; a new agent gets a Pokémon nobody on screen has yet (stable per pane).
+// Saved picks first. Once the game runs it gives each new pane its Pokémon (tick), so an agent it
+// hasn't seen yet has none for a moment; sub-agents have no pane and get one nobody on screen has.
 function assign(list) {
+  const playing = !!rawGame();
   const saved = savedPicks();
   const ids = {};
   const fresh = {};
@@ -106,8 +103,8 @@ function assign(list) {
     if (isShown(id)) { ids[a.address] = id; used.add(id); }
   }
   for (const a of list) {
-    if (ids[a.address]) continue;
-    const id = freePick(hash(slotOf(a)), used);
+    if (ids[a.address] || (playing && a.pane)) continue;
+    const id = freePick(P.hash(slotOf(a)), used, rawGame()?.off);
     ids[a.address] = id;
     if (a.pane) fresh[a.pane] = id; // only remember agents that have a pane (sub-agents don't)
     used.add(id);
@@ -115,19 +112,17 @@ function assign(list) {
   return { ids, fresh };
 }
 
-function tabsById() {
+// Each agent's own Pokémon from the save: { uid, id, xp, shiny?, ... }; none for sub-agents.
+function monsOf(list) {
+  const save = rawGame();
   const out = {};
-  for (const s of spaces()) for (const t of s.tabs) out[t.id] = { ...t, space_name: s.name };
+  for (const a of list) {
+    const uid = a.pane && save?.panes[a.pane];
+    if (uid && save.mons[uid]) out[a.address] = { uid, ...save.mons[uid] };
+  }
   return out;
 }
-
-const tagOf = (a, tabs, labels = labelsByAddress()) => tagFor(a, tabs, labels);
-
-function labelsByAddress() {
-  const out = {};
-  for (const t of terminals()) if (t.labels) out[t.address] = t.labels;
-  return out;
-}
+const spriteKey = (id, mon) => (mon?.shiny && mon.id === id ? `${id}s` : String(id));
 
 // What the Pokémon is doing: walks while working, strolls while idle, sleeps when idle long.
 function moodOf(a, tabs, now) {
@@ -139,6 +134,8 @@ function moodOf(a, tabs, now) {
   return changed == null || now - changed > SLEEP_AFTER ? "sleep" : "idle";
 }
 
+const withSpace = (a) => ({ address: a.address, pane: a.pane, status: a.status, app: a.program?.name ?? a.app, space: a.space_name ?? null });
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
 const zoom = () => (Number(settings()?.zoom) > 0 ? Number(settings().zoom) : 1);
@@ -149,10 +146,17 @@ export default class PokemonAgents extends View {
   init(_p, cx) {
     this.picker = !!props()?.picker;
     if (this.picker) return this.initPicker(cx);
+    this.pc = !!props()?.pc;
+    if (this.pc) return initPc(this, cx);
     this.width = 900;
     this.height = 112;
     this.mons = {}; // address -> { x, from, target, dir, moving, start, dur, pauseUntil, mood }
-    this.sprites = {}; // dex number -> meta | "loading" | { error }
+    this.homes = {}; // pane -> its machine (null: this computer)
+    this.missing = {}; // pane -> since when its agent is gone
+    this.began = {}; // address -> when its turn started
+    this.took = {}; // address -> how long its last turn was, ms
+    this.synced = 0;
+    this.sprites = {}; // spriteKey -> meta | "loading" | { error }
     this.hover = null;
     this.magick = null; // null: not checked yet
     this.scenes = {}; // scene key -> "loading" | path | { error, at }
@@ -179,29 +183,34 @@ export default class PokemonAgents extends View {
       cx.notify();
     });
     cx.timer.every(250, (cx) => this.tick(cx));
+    cx.timer.after(SETTLE + 2 * SYNC_EVERY, (cx) => this.countMerged(cx));
+    cx.timer.every(MERGED_EVERY, (cx) => this.countMerged(cx));
     // keys.json: "alt-shift-p": "pokemon-agents.pick" chooses the focused agent's Pokémon.
     cx.spawn(async () => {
       for (;;) {
         const c = await nextCommand();
+        const tab = /^pc(?:-(\w+))?$/.exec(c); // "pc", or one of its tabs: "pc-medals"
+        if (tab) this.openPc(null, tab[1]);
         if (c !== "pick") continue;
         const list = agents();
         const a = list.find((x) => x.focused) ?? list[0];
-        if (a) this.openPicker(a, assign(list).ids[a.address], tagOf(a, tabsById()));
+        if (a && assign(list).ids[a.address]) this.openPicker(a, assign(list).ids[a.address], tagOf(a, tabsById()));
       }
     });
   }
 
   // Loads one Pokémon's sprites in the background; a failed one retries after a minute.
-  want(id, cx) {
-    const cur = this.sprites[id];
+  want(id, mon, cx) {
+    const key = spriteKey(id, mon);
+    const cur = this.sprites[key];
     if (cur === "loading" || (cur && !cur.error && cur.zoom === zoom())) return;
     if (cur?.error && Date.now() - cur.at < 60000) return;
-    this.sprites[id] = "loading";
+    this.sprites[key] = "loading";
     cx.spawn(async (cx) => {
       try {
-        this.sprites[id] = await loadSprite(id);
+        this.sprites[key] = await loadSprite(id, key !== String(id));
       } catch (e) {
-        this.sprites[id] = { error: String(e?.message ?? e), at: Date.now() };
+        this.sprites[key] = { error: String(e?.message ?? e), at: Date.now() };
       }
       cx.notify();
     });
@@ -288,13 +297,79 @@ export default class PokemonAgents extends View {
     for (const k of Object.keys(this.seen)) if (!live.has(k)) delete this.seen[k];
   }
 
+  // Brings the saved game up to date: who joined or left, and every turn finished since last time.
+  play(list, now) {
+    P.timeTurns(list, this.began, this.took, now);
+    for (const a of list) if (a.pane) this.homes[a.pane] = a.address.includes("/") ? a.address.split("/")[0] : null;
+    const raw = rawGame();
+    const newcomer = raw && list.some((a) => a.pane && !raw.panes[a.pane]);
+    // The game starts once Herdr has listed the agents already running: they keep their Pokémon.
+    if (now - this.startedAt < SETTLE || (!newcomer && now - this.synced < SYNC_EVERY)) return;
+    this.synced = now;
+    const world = { agents: list, terminals: terminals(), now };
+    if (!raw) { commit(P.startGame({ ...world, agents: list.map(withSpace), picks: savedPicks() })); return; }
+    const here = new Set(list.map((a) => a.pane).filter(Boolean));
+    const gone = P.gonePanes({ panes: raw.panes, here, missing: this.missing, homes: this.homes, machines: machines() ?? [], now, after: BOX_AFTER });
+    if (!P.needsSync(raw, { ...world, gone })) return;
+    const save = game();
+    const events = P.sync(save, { ...world, agents: list.map(withSpace), gone, took: this.took });
+    commit(save);
+    this.celebrate(save, events, list, now);
+  }
+
+  // Pull requests merged since the game started, through the GitHub CLI you're signed in to.
+  countMerged(cx) {
+    const raw = rawGame();
+    if (!raw || shared(GITHUB_KEY) === false || Date.now() - raw.prs.at < MERGED_EVERY / 2) return;
+    cx.spawn(async (cx) => {
+      const since = Math.max(raw.at, (raw.prs.at || raw.at) - 86400e3);
+      const r = await exec("gh", ["search", "prs", "--author=@me", "--merged", `--merged-at=>=${new Date(since).toISOString().slice(0, 10)}`,
+        "--limit", "300", "--json", "repository,number,closedAt"], { timeout: 60000 }).catch(() => null);
+      if (r?.code !== 0) return; // no gh, not signed in or no network: asked again next time
+      const save = game();
+      if (!save) return;
+      const merged = JSON.parse(r.stdout).filter((p) => Date.parse(p.closedAt) >= save.at).map((p) => `${p.repository.nameWithOwner}#${p.number}`);
+      const events = P.addMerged(save, merged, Date.now());
+      commit(save);
+      this.celebrate(save, events, agents(), Date.now());
+      cx.notify();
+    });
+  }
+
+  // Shows what happened: "Lv 12!" over the Pokémon, its evolution out of a ball, and one notification.
+  celebrate(save, events, list, now) {
+    const addressOf = (uid) => list.find((a) => a.pane && save.panes[a.pane] === uid)?.address;
+    for (const e of events) {
+      const m = this.mons[addressOf(e.uid)];
+      if (!m) continue;
+      if (e.type === "level") m.up = { level: e.level, until: now + LEVEL_SHOWN };
+      if (e.type === "evolve" && this.ball) m.enter = { at: now - ENTER.drop, pop: 0, stage: null, seed: null, sounds: true };
+    }
+    const said = events.map((e) => P.messageFor(save, e)).filter(Boolean);
+    if (!said.length) return;
+    const [first] = said;
+    const rest = said.slice(1, TOAST_LINES).map((m) => m.title);
+    if (said.length > TOAST_LINES) rest.push(`and ${said.length - TOAST_LINES} more`);
+    const icon = said.find((m) => m.icon)?.icon;
+    notify({
+      title: first.title,
+      body: [first.body, ...rest].filter(Boolean).join("\n"),
+      level: "success",
+      timeout: 8000,
+      ...(icon ? { icon: iconPath(icon) } : {}),
+      action: { name: "pokemon-agents.pc" },
+    });
+  }
+
   tick(cx) {
     const now = Date.now();
     const list = agents();
+    this.play(list, now);
+    const own = monsOf(list);
     const tabs = tabsById();
     const { ids, fresh } = assign(list);
     if (Object.keys(fresh).length) savePicks(fresh); // keeps new agents' Pokémon stable
-    if (this.magick) for (const id of new Set(Object.values(ids))) this.want(id, cx);
+    if (this.magick) for (const a of list) if (ids[a.address]) this.want(ids[a.address], own[a.address], cx);
     const set = crySet();
     for (const id of new Set(Object.values(ids))) { if (!criesOff()) this.wantCry(id, set, cx); this.wantPortraits(id, cx); }
     this.cry(list, ids, now);
@@ -306,6 +381,7 @@ export default class PokemonAgents extends View {
     const live = new Set();
     let arriving = 0;
     list.forEach((a, i) => {
+      if (!ids[a.address]) return;
       live.add(a.address);
       let m = this.mons[a.address];
       if (!m) {
@@ -314,7 +390,8 @@ export default class PokemonAgents extends View {
         m.enter = { at: now + arriving++ * ENTER.stagger, pop: 0, stage: null, seed: null, sounds: now - this.startedAt > SETTLE };
         changed = true;
       }
-      if (m.enter && this.enter(m, ids[a.address], now, cx)) changed = true;
+      if (m.enter && this.enter(m, ids[a.address], own[a.address], now, cx)) changed = true;
+      if (m.up && now >= m.up.until) { delete m.up; changed = true; }
       const mood = moodOf(a, tabs, now);
       if (mood !== m.mood) { m.mood = mood; changed = true; }
       if (m.moving) {
@@ -347,7 +424,7 @@ export default class PokemonAgents extends View {
           m.target = target;
           m.dir = target > m.x ? "r" : "l";
           m.start = now;
-          m.dur = (Math.abs(target - m.x) / SPEED[mood]) * 1000;
+          m.dur = (Math.abs(target - m.x) / (SPEED[mood] * P.paceOf(own[a.address]))) * 1000;
           m.moving = true;
           changed = true;
         } else {
@@ -368,7 +445,7 @@ export default class PokemonAgents extends View {
 
   // Moves an entrance along; true when what's drawn changes. A stage that animates ("drop", "pop")
   // is drawn once at its start values (e.seed), then at its end values, so the transitions run.
-  enter(m, id, now, cx) {
+  enter(m, id, mon, now, cx) {
     const e = m.enter;
     if (this.ball === false) { delete m.enter; return true; } // no ball art: appear as before
     if (!this.ball) e.at = Math.max(e.at, now + 1); // ball art still loading
@@ -377,7 +454,7 @@ export default class PokemonAgents extends View {
     const rest = at === 0 || at === WOBBLE.length - 1; // not the beat between the two rocks
     // Local change: a sprite that can't come (failed, no ImageMagick) or is too slow doesn't keep
     // the ball wobbling forever; it opens anyway and the Pokémon shows as its name tag.
-    const sprite = this.sprites[id];
+    const sprite = this.sprites[spriteKey(id, mon)];
     const ready = sprite?.walkR || sprite?.error || this.magick === false || now - e.at >= ENTER.drop + MAX_WOBBLE;
     if (!e.pop && now - e.at >= ENTER.drop + ENTER.wobble && rest && ready) {
       e.pop = now;
@@ -495,7 +572,28 @@ export default class PokemonAgents extends View {
     });
   }
 
+  openPc(uid, tab) {
+    if (this.pcOverlay) closeOverlay(this.pcOverlay); // one at a time
+    this.pcOverlay = openOverlay({ mod: "pokemon-agents", kind: "dialog", ...PC_SIZE, props: { pc: true, uid, tab } });
+  }
+
+  // The way into the PC, with the egg being hatched beside it.
+  pcButton(t) {
+    const egg = rawGame()?.eggs?.[0];
+    // The item icon is 30x30 with the 18px ball in its middle: only the ball shows.
+    const ball = this.ball && div().relative().size(18).flex_none().overflow_hidden()
+      .child(image(this.ball.still).absolute().left(-6).top(-6).size(30));
+    return h_flex().id("open-pc").absolute().top(6).right(10).h(28).px(9).gap(7).items_center().rounded(8)
+      .bg(t.accent).border_1().border_color(t.solid).cursor_pointer().hover((s) => s.opacity(0.85))
+      .tooltip("Your Pokémon, the Pokédex, medals and achievements")
+      .on_click(() => this.openPc())
+      .when(!!ball, (el) => el.child(ball))
+      .child(div().text_size(12).font_semibold().text_color("#ffffff").child("PC"))
+      .when(!!egg, (el) => el.child(div().text_size(10.5).text_color("#ffffff").child(`Egg ${egg.n}/${P.EGG_TURNS}`)));
+  }
+
   render(cx) {
+    if (this.pc) return renderPc(this, cx);
     return this.picker ? this.renderPicker(cx) : this.renderStrip(cx);
   }
 
@@ -506,6 +604,9 @@ export default class PokemonAgents extends View {
     const tabs = tabsById();
     const labels = labelsByAddress(); // once per render, not once per name tag
     const { ids } = assign(list);
+    const own = monsOf(list);
+    const levelOf = (a) => (own[a.address] ? `Lv ${P.levelOf(own[a.address].xp)}` : "");
+    const nameFor = (a) => `${own[a.address]?.shiny ? "★ " : ""}${nameOf(ids[a.address])}`;
     const ground = this.height - FEET;
     const scene = this.sceneNow(now);
     this.sceneKey = scene?.key ?? null;
@@ -552,22 +653,23 @@ export default class PokemonAgents extends View {
     }
     if (this.magick === false) {
       root.child(
-        div().absolute().top(8).right(12).text_size(11).text_color(t.muted)
+        div().absolute().top(10).right(140).text_size(11).text_color(t.muted)
           .child("Install ImageMagick (magick) to see the Pokémon"),
       );
     }
 
-    const order = [...list].sort((a, b) => (this.mons[a.address]?.x ?? 0) - (this.mons[b.address]?.x ?? 0));
+    const shown = list.filter((a) => ids[a.address]);
+    const order = [...shown].sort((a, b) => (this.mons[a.address]?.x ?? 0) - (this.mons[b.address]?.x ?? 0));
     // Name tags never overlap: the ones that matter most (hovered, needs you, focused) win.
     const rank = (a) => (this.hover === a.address ? 0 : a.status === "blocked" ? 1 : a.status === "done" ? 2 : a.focused ? 3 : 4);
     const placed = [];
     const showTag = new Set();
-    for (const a of [...list].sort((x, y) => rank(x) - rank(y))) {
+    for (const a of [...shown].sort((x, y) => rank(x) - rank(y))) {
       const m = this.mons[a.address];
       const f = m?.moving ? clamp((now - m.start) / m.dur, 0, 1) : 1;
       const cx0 = m ? m.from + ((m.moving ? m.target : m.x) - m.from) * f : this.width / 2;
-      const text = this.hover === a.address ? `${nameOf(ids[a.address])} · ${tagOf(a, tabs, labels)}` : tagOf(a, tabs, labels);
-      const half = Math.min(SLOT - 8, text.length * 6 + 18) / 2;
+      const text = this.hover === a.address ? `${nameFor(a)} · ${tagOf(a, tabs, labels)}` : tagOf(a, tabs, labels);
+      const half = Math.min(SLOT - 8, (text.length + levelOf(a).length) * 6 + 22) / 2;
       if (placed.every(([l, r]) => cx0 + half + 6 < l || cx0 - half - 6 > r)) {
         placed.push([cx0 - half, cx0 + half]);
         showTag.add(a.address);
@@ -577,7 +679,7 @@ export default class PokemonAgents extends View {
       const id = ids[a.address];
       const m = this.mons[a.address] ?? { x: this.width / 2, target: this.width / 2, dir: "r", moving: false, dur: 0 };
       const mood = m.mood ?? moodOf(a, tabs, now);
-      const meta = this.sprites[id];
+      const meta = this.sprites[spriteKey(id, own[a.address])];
       const tag = tagOf(a, tabs, labels);
       const hovered = this.hover === a.address;
       const x = m.moving ? m.target : m.x;
@@ -623,13 +725,14 @@ export default class PokemonAgents extends View {
       }
 
       const bubble =
-        mood === "blocked" ? div().px(6).rounded(7).bg(t.blocked).text_color("#ffffff").font_bold().child("!")
+        m.up && mood !== "blocked" ? div().px(6).rounded(7).bg(t.solid).text_color(t.solid_foreground ?? "#ffffff").font_bold().child(`Lv ${m.up.level}!`)
+        : mood === "blocked" ? div().px(6).rounded(7).bg(t.blocked).text_color("#ffffff").font_bold().child("!")
             .loop("opacity", { from: 0.7, to: 1, period: 900 })
         : mood === "done" ? div().px(6).rounded(7).bg(t.done).text_color("#ffffff").font_bold().child("✓")
         : mood === "sleep" ? div().text_color(t.muted).frames(["z", "zZ", "zZz", "zZ"], 700)
         : null;
 
-      const name = hovered ? `${nameOf(id)} · ${tag}` : tag;
+      const name = hovered ? `${nameFor(a)} · ${tag}` : tag;
       root.child(
         div()
           .id(`mon-${a.address}`)
@@ -661,6 +764,7 @@ export default class PokemonAgents extends View {
                 h_flex().min_w(0).h(LABEL_H).px(scene ? 6 : 0).gap(4).items_center().rounded(LABEL_H / 2)
                   .when(!!scene, (p) => p.bg(alpha(t.chrome, "d9")))
                   .child(div().flex_none().size(6).rounded_full().bg(t[a.status] ?? t.idle))
+                  .when(!!levelOf(a), (p) => p.child(div().flex_none().text_size(9.5).text_color(t.solid).child(levelOf(a))))
                   .child(
                     div().min_w(0).truncate().text_size(10.5)
                       .text_color(hovered || a.focused ? t.foreground : scene ? t.foreground : t.muted)
@@ -670,7 +774,7 @@ export default class PokemonAgents extends View {
           )),
       );
     }
-    return root;
+    return root.child(this.pcButton(t));
   }
 
   // ---- the picker (opened as a dialog with props { picker, slot, current, tag }) ----
@@ -756,7 +860,9 @@ export default class PokemonAgents extends View {
 
   choose(id) {
     const p = props();
-    savePicks({ [p.slot]: id });
+    const save = game();
+    if (save?.panes[p.slot]) { P.chooseSpecies(save, p.slot, id, Date.now()); commit(save); }
+    else savePicks({ [p.slot]: id });
     closeOverlay(p.overlay);
   }
 
@@ -778,8 +884,14 @@ export default class PokemonAgents extends View {
               .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Choose a Pokémon"))
               .child(div().text_size(11.5).text_color(t.muted).truncate().child(`for ${p.tag ?? "this agent"} · now ${nameOf(p.current)}`)),
           )
-          .child(div().text_size(11).text_color(t.dim).child("Esc")),
+          .child(h_flex().flex_none().items_center().gap(12)
+            .when(!!rawGame()?.panes[p.slot], (el) => el.child(div().id("see-in-pc").px(10).h(26).flex().items_center().rounded(6).cursor_pointer()
+              .bg(t.raised).border_1().border_color(t.border).text_size(11.5).text_color(t.foreground).hover((s) => s.bg(t.hover))
+              .on_click(() => { closeOverlay(p.overlay); this.openPc(rawGame()?.panes[p.slot]); })
+              .child("See it in the PC")))
+            .child(div().text_size(11).text_color(t.dim).child("Esc"))),
       )
+      .child(div().text_size(11).text_color(t.muted).child("One you have in the box comes with its level; a new one starts at Lv 5. The one it has now goes to the box."))
       .child(this.cryToggle(t, cx))
       .child(this.sceneToggle(t))
       .child(
