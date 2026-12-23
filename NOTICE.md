@@ -90,8 +90,8 @@ title), cries off by default and no copies of Herdr's sounds (Herdr's own play a
 fetched only while on, no downloads or probes during `herdr-app check`, the faces drawn in
 `glow-agents` instead of a separate agents list, and every generation up to #1025 instead of the
 first 151 (`pick.js`; names from PokeAPI's species data). The game is new here: levels, evolution,
-the box, medals, eggs, achievements and the PC (`progress.js`, `summary.js`, `game.js`, `dex.js`,
-`pc.js`).
+the box, medals, eggs, balls, achievements and the PC (`progress.js`, `summary.js`, `game.js`, `dex.js`,
+`balls.js`, `pc.js`).
 
 `mods/pokemon-agents/species.js` is generated from PokeAPI's data tables
 (https://github.com/PokeAPI/pokeapi, BSD-3-Clause, Copyright (c) 2013-2023 Paul Hallett and

@@ -535,8 +535,25 @@ export default class PokemonAgents extends View {
           .child(image(src).w(BALL.w).h(BALL.h))));
   }
 
+  // A shiny one throws a second, wider ring of stars.
+  glitterOf(a, start, mouth) {
+    const fly = { duration: 900, easing: "ease-out" };
+    return Array.from({ length: 12 }, (_, i) => {
+      const ang = ((i * 30 - 180) * Math.PI) / 180;
+      const d = start ? 8 : i % 2 ? 62 : 46;
+      const size = i % 2 ? 11 : 16;
+      return div()
+        .id(`glitter-${a.address}-${i}`)
+        .absolute().left(SLOT / 2 + Math.cos(ang) * d - size / 2).top(mouth - 14 + Math.sin(ang) * d - size / 2)
+        .text_size(size).text_color(i % 3 ? "#ffe066" : "#ffffff").opacity(start ? 1 : 0)
+        .transition("left", fly).transition("top", fly)
+        .transition("opacity", { duration: 950, easing: "ease-in" })
+        .child("★");
+    });
+  }
+
   // Popping out: a white flash and sparks from the ball's mouth, and the Pokémon growing from it.
-  popOf(a, s, seed, ground) {
+  popOf(a, s, seed, ground, shiny) {
     const start = seed === "pop";
     const mouth = ground - 16;
     const k = start ? 0.15 : 1;
@@ -573,7 +590,8 @@ export default class PokemonAgents extends View {
       .child(div().absolute().left(SLOT / 2 - shadowW / 2).top(ground - 2).w(shadowW).h(6).rounded_full().bg("#00000030"))
       .child(pokemon)
       .child(flash)
-      .children(sparks);
+      .children(sparks)
+      .when(shiny, (el) => el.children(this.glitterOf(a, start, mouth)));
   }
 
   openPicker(a, id, tag) {
@@ -620,7 +638,8 @@ export default class PokemonAgents extends View {
     const { ids } = assign(list);
     const own = monsOf(list);
     const levelOf = (a) => (own[a.address] ? `Lv ${P.levelOf(own[a.address].xp)}` : "");
-    const nameFor = (a) => `${own[a.address]?.shiny ? "★ " : ""}${nameOf(ids[a.address])}`;
+    const nameFor = (a) => nameOf(ids[a.address]);
+    const isShiny = (a) => !!own[a.address]?.shiny; // a star on its tag
     const ground = this.height - FEET;
     const scene = this.sceneNow(now);
     this.sceneKey = scene?.key ?? null;
@@ -683,7 +702,7 @@ export default class PokemonAgents extends View {
       const f = m?.moving ? clamp((now - m.start) / m.dur, 0, 1) : 1;
       const cx0 = m ? m.from + ((m.moving ? m.target : m.x) - m.from) * f : this.width / 2;
       const text = this.hover === a.address ? `${nameFor(a)} · ${tagOf(a, tabs, labels)}` : tagOf(a, tabs, labels);
-      const half = Math.min(SLOT - 8, (text.length + levelOf(a).length) * 6 + 22) / 2;
+      const half = Math.min(SLOT - 8, (text.length + levelOf(a).length + (isShiny(a) ? 2 : 0)) * 6 + 22) / 2;
       if (placed.every(([l, r]) => cx0 + half + 6 < l || cx0 - half - 6 > r)) {
         placed.push([cx0 - half, cx0 + half]);
         showTag.add(a.address);
@@ -709,7 +728,7 @@ export default class PokemonAgents extends View {
         headY = ground - BALL.ball;
       } else if (stage === "pop") {
         const s = m.dir === "r" ? meta.idleR : meta.idleL;
-        body = div().child(this.ballOf(a, stage, e.seed, ground)).child(this.popOf(a, s, e.seed, ground));
+        body = div().child(this.ballOf(a, stage, e.seed, ground)).child(this.popOf(a, s, e.seed, ground, !!own[a.address]?.shiny));
         headY = ground - s.box.h;
       } else if (meta && meta.walkR) {
         const s = mood === "sleep" ? meta.sleep
@@ -778,6 +797,7 @@ export default class PokemonAgents extends View {
                 h_flex().min_w(0).h(LABEL_H).px(scene ? 6 : 0).gap(4).items_center().rounded(LABEL_H / 2)
                   .when(!!scene, (p) => p.bg(alpha(t.chrome, "d9")))
                   .child(div().flex_none().size(6).rounded_full().bg(t[a.status] ?? t.idle))
+                  .when(isShiny(a), (p) => p.child(div().flex_none().text_size(11).text_color("#ffe066").child("★")))
                   .when(!!levelOf(a), (p) => p.child(div().flex_none().text_size(9.5).text_color(t.solid).child(levelOf(a))))
                   .child(
                     div().min_w(0).truncate().text_size(10.5)

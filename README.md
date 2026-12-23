@@ -31,25 +31,14 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   biggest sessions.
 - **Pokémon agents** (`pokemon-agents`, optional, not in the layout; based on Mathieu Croset's mod
   and Saif Harding's Pokémon agents plus): every agent is a pixel-art Pokémon in a strip at the
-  bottom of the window. Working ones
-  walk, idle ones stroll and nap, blocked ones call for you; a new agent's Pokémon arrives in a
-  Poké Ball. Each one's tag reads like the tab bar: a `support`/`fix` label, a name you gave, else
-  the agent's own title. Click one to go to its agent; right-click to pick which one it is (all
-  1025 up to Generation IX that have a walking sprite; search by name, number or `gen 4`), the cries (off by default, or Let's Go / Showdown) and a route from the games behind the
-  strip (off by default; Red/Blue to Emerald). With the strip in the
-  layout, the agents list (`glow-agents`) shows each agent's Pokémon face: determined while it
-  works, worried while it waits on you, happy when it's done.
-  Each comes in its own ball, one of 27: a Master Ball for legendaries (and the odd lucky one), a
-  Dusk Ball at night, others by type.
-  Your work trains them: each turn an agent finishes is experience (a sub-agent's turns train its
-  parent's Pokémon), so they level up and evolve at the games' levels, and how an agent works
-  gives its Pokémon a personality. Close an agent and its Pokémon waits in the box, level and
-  all, for a later one. **Pokémon PC** (the button on the strip, or the command palette) shows it
-  all: every Pokémon's data and evolution line, the Pokédex by region, the eight medals of each of
-  the nine regions (win all eight and a legendary joins you), eggs, 38 achievements and your
-  stats. An egg comes with every 100 turns, 20 merged pull requests or 7-day streak (free
-  weekends don't break it) and hatches after 30 turns into a species you haven't met. Its
-  Settings choose which generations you play with.
+  bottom of the window. It walks while the agent works, naps while it's idle and calls when it
+  needs you, and the agents list shows its face. Your work trains it:
+  - Finished turns give it levels and evolutions; closed agents leave theirs in a box for later ones.
+  - Eggs, shinies, 27 kinds of ball, eight medals for each of the nine regions, and 38 achievements.
+  - The **Pokémon PC** shows every Pokémon's data, the Pokédex and your stats, and lets you choose
+    which generations you play with.
+
+  [docs/pokemon-agents](docs/pokemon-agents/README.md) explains how it all works.
 - **Tab names** (`glow-tabs`): Herdr's tab bar, but a tab Herdr named after its agent
   ("Codex", "omp") shows the agent's live title while it runs and keeps its last title once it
   ends (also after a restart), instead of the agent's name. With no title seen, the terminal's
@@ -93,6 +82,9 @@ rm -r "$H/layouts/herdr-glow.json" "$H/layouts/herdr-glow.png" "$H/themes/herdr-
       "$H/mods/glow-tabs" "$H/mods/glow-notify" "$H/mods/usage-limits" "$H/mods/insights"
 ```
 
+If you added Pokémon agents, take its block out of your layout and also remove
+`$H/mods/pokemon-agents` and its downloads in `$H/data/pokemon-agents`.
+
 ## What it does on your machine
 
 The glow mods (`glow`, `glow-agents`, `glow-pane`, `glow-status`) only draw: no network, no
@@ -100,8 +92,9 @@ programs, no files outside their folders. The animation is native (`.frames()`),
 `glow-status` resizes its own layout blocks with `layout.resize`. `glow-tabs` asks Herdr which
 agents are installed (`knownAgents()`, as the + menu does) to tell agent-named tabs apart.
 
-The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/README.md) and
-[docs/insights](docs/insights/README.md) before installing them:
+The usage bar, Insights and Pokémon agents do more. Read [docs/usage-limits](docs/usage-limits/README.md),
+[docs/insights](docs/insights/README.md) and [docs/pokemon-agents](docs/pokemon-agents/README.md)
+before installing them:
 
 - **usage-limits** runs your `claude` and `codex` CLIs and small `sh` helpers every few minutes,
   reads their sign-ins (`~/.claude`, `~/.codex`), OpenCode/Pi files and omp's
@@ -111,20 +104,10 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
   (Claude Code, Codex, Pi, omp, OpenCode, Antigravity, Crush) and writes usage counts to
   `~/.config/herdr-app/data/insights/`. No network. On other Herdr machines it installs a small
   collector under `~/.cache/herdr-insights/`; turn a machine off in its settings.
-
-- **pokemon-agents** ships no art. On first use it runs `curl` to download sprite sheets and
-  portraits from [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab), menu
-  icons, front sprites, medals, the egg and the balls from [PokeAPI](https://github.com/PokeAPI/sprites), route maps from
-  [VGMaps](https://www.vgmaps.com) and the ball's sounds into
-  `~/.config/herdr-app/data/pokemon-agents/`, and cuts them with ImageMagick (`magick`, or
-  `convert` on version 6). Cries (PokeAPI or Pokémon Showdown) are fetched only once you turn them
-  on, and need `ffmpeg` for the softer done chirp. Without ImageMagick it shows names only. With
-  cries on you also hear Herdr's own alert sounds; point them at
-  `mods/pokemon-agents/silent.mp3` in `settings.json` (`sounds.blocked`, `sounds.done`) to hear
-  only the Pokémon. The game (levels, box, medals) is kept in Herdr's own shared state, on this
-  machine. Every 30 minutes, if the GitHub CLI is installed and signed in, it runs
-  `gh search prs --author=@me --merged` to count your merged pull requests since the game
-  started; turn that off in the PC, under Settings.
+- **pokemon-agents** ships no art: it downloads it with `curl` the first time it's needed, and cuts
+  it with ImageMagick. If the GitHub CLI is signed in, it asks GitHub every 30 minutes for your
+  merged pull requests; you can turn that off. Your save stays on this machine. The full list is in
+  [docs/pokemon-agents](docs/pokemon-agents/README.md#what-it-does-on-your-machine).
 
 ## Development
 
@@ -137,7 +120,7 @@ Every test lives under `test/`, one folder per subject:
 
 - `test/usage-limits/`: the usage bar mod
 - `test/insights/`: the Insights mod
-- `test/pokemon-agents/`: the Pokémon agents name tags, the game's rules and the PC's numbers
+- `test/pokemon-agents/`: the Pokémon agents name tags, the game's rules, the balls and the PC's numbers
 - `test/glow-agents/`: the Pokémon face each agent row shows
 - `test/glow-tabs/`: the tab labels
 - `test/glow-notify/`: the desktop notification text and its click waiter
