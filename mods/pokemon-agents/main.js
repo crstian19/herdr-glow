@@ -580,12 +580,16 @@ export default class PokemonAgents extends View {
   // The way into the PC, with the egg being hatched beside it.
   pcButton(t) {
     const egg = rawGame()?.eggs?.[0];
-    return h_flex().id("open-pc").absolute().top(6).right(10).h(22).px(8).gap(6).items_center().rounded(6)
-      .bg(t.surface).border_1().border_color(t.border).cursor_pointer().hover((s) => s.bg(t.hover))
+    // The item icon is 30x30 with the 18px ball in its middle: only the ball shows.
+    const ball = this.ball && div().relative().size(18).flex_none().overflow_hidden()
+      .child(image(this.ball.still).absolute().left(-6).top(-6).size(30));
+    return h_flex().id("open-pc").absolute().top(6).right(10).h(28).px(9).gap(7).items_center().rounded(8)
+      .bg(t.accent).border_1().border_color(t.solid).cursor_pointer().hover((s) => s.opacity(0.85))
       .tooltip("Your Pokémon, the Pokédex, medals and achievements")
       .on_click(() => this.openPc())
-      .child(div().text_size(10.5).font_semibold().text_color(t.foreground).child("PC"))
-      .when(!!egg, (el) => el.child(div().text_size(10).text_color(t.muted).child(`Egg ${egg.n}/${P.EGG_TURNS}`)));
+      .when(!!ball, (el) => el.child(ball))
+      .child(div().text_size(12).font_semibold().text_color("#ffffff").child("PC"))
+      .when(!!egg, (el) => el.child(div().text_size(10.5).text_color("#ffffff").child(`Egg ${egg.n}/${P.EGG_TURNS}`)));
   }
 
   render(cx) {
