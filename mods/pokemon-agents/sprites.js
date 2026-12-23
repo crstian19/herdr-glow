@@ -116,8 +116,14 @@ async function cut(sheet, anim, row, scale, out, zoom = 1) {
 
 // Builds (once) and returns the sprite set for a Pokémon: { walkR, walkL, idleR, idleL, sleep },
 // each { path, w, h, box }. Cached on disk; meta.json is written last and marks it done.
-export async function loadSprite(id) {
-  const dir = `${DATA}/sprites/${pad(id)}`;
+// A shiny one comes from the species' shiny sheets; without them it wears the usual colors.
+export async function loadSprite(id, shiny = false) {
+  if (!shiny) return buildSprite(id, pad(id), `${PMD}/${pad(id)}`);
+  return buildSprite(id, `${pad(id)}-shiny`, `${PMD}/${pad(id)}/0000/0001`).catch(() => loadSprite(id));
+}
+
+async function buildSprite(id, name, base) {
+  const dir = `${DATA}/sprites/${name}`;
   const metaFile = `${dir}/meta.json`;
   if (await fs.exists(metaFile).catch(() => false)) {
     try {
@@ -126,7 +132,6 @@ export async function loadSprite(id) {
     } catch {}
   }
   await fs.mkdir(dir, { recursive: true });
-  const base = `${PMD}/${pad(id)}`;
   await curl([[`${dir}/AnimData.xml`, `${base}/AnimData.xml`]]);
   const anims = parseAnims(await fs.readFile(`${dir}/AnimData.xml`, "utf8"));
   const walk = resolve(anims, "Walk");
@@ -143,7 +148,7 @@ export async function loadSprite(id) {
     const anim = pick[which];
     const file = `${key}-z${Math.round(zoom * 100)}.gif`;
     const size = await cut(`${dir}/${anim.name}.png`, anim, row, scale, `${dir}/${file}`, zoom);
-    meta[key] = { path: `${DATA_REL}/sprites/${pad(id)}/${file}`, ...size };
+    meta[key] = { path: `${DATA_REL}/sprites/${name}/${file}`, ...size };
   }
   await fs.writeFile(metaFile, JSON.stringify(meta));
   return meta;
@@ -314,6 +319,39 @@ let iconsRun = null;
 export function ensureIcons(ids = AVAILABLE) {
   iconsRun ??= makeIcons(ids).finally(() => { iconsRun = null; });
   return iconsRun;
+}
+
+// Pictures for the PC: a Pokémon's game sprite, the medals and the egg, from PokeAPI. Pixel art is
+// blown up in whole steps at the screen's pixels; the medals are fitted to one size.
+const POKEAPI = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites";
+export const FRONT = 192; // px a game sprite is drawn at (96 doubled)
+const MEDAL_PX = 96;
+
+async function madeOnce(rel, url, args) {
+  const out = `${appHome()}/${rel}`;
+  if (await fs.exists(out).catch(() => false)) return rel;
+  await fs.mkdir(out.slice(0, out.lastIndexOf("/")), { recursive: true });
+  const tmp = `${out}.part.png`;
+  await curl([[tmp, url]]);
+  if (await imageMagick()) await im("mogrify", [...args, tmp]);
+  const mv = await exec("mv", ["-f", tmp, out]);
+  if (mv.code !== 0) throw new Error(mv.stderr.trim() || "could not save the picture");
+  return rel;
+}
+
+export function ensureFront(id, shiny = false) {
+  const px = Math.round(FRONT * screenZoom());
+  return madeOnce(`${DATA_REL}/front/${id}${shiny ? "s" : ""}-${px}.png`, `${POKEAPI}/pokemon/${shiny ? "shiny/" : ""}${id}.png`,
+    ["-filter", "point", "-resize", `${px}x${px}`]);
+}
+
+export const ensureEgg = () => madeOnce(`${DATA_REL}/egg.png`, `${POKEAPI}/pokemon/egg.png`, ["-trim", "+repage", "-scale", "200%", "-background", "none", "-gravity", "center", "-extent", "64x64"]);
+
+// `art` as in dex.js: "badges/12" or "items/firium-z--bag".
+export function ensureMedal(art) {
+  const pixels = art.startsWith("items/") ? ["-filter", "point"] : [];
+  return madeOnce(`${DATA_REL}/medals/${art.replace("/", "-")}.png`, `${POKEAPI}/${art}.png`,
+    ["-trim", "+repage", ...pixels, "-resize", `${MEDAL_PX}x${MEDAL_PX}`, "-background", "none", "-gravity", "center", "-extent", `${MEDAL_PX}x${MEDAL_PX}`]);
 }
 
 // The Poké Ball an agent's Pokémon comes out of: PokeAPI's item icon, pixel-doubled, cut with

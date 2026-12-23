@@ -8,14 +8,15 @@ export const isShown = (id) => SHOWN.has(id);
 export const generationOf = (id) => GENERATION_ENDS.findIndex((end) => id <= end) + 1;
 
 // Starts at the slot's own place in the list and walks on to the first one nobody uses yet.
-// With every Pokémon taken, the slot's own one is shared.
-export function freePick(slotHash, used) {
-  const start = slotHash % AVAILABLE.length;
-  for (let i = 0; i < AVAILABLE.length; i++) {
-    const id = AVAILABLE[(start + i) % AVAILABLE.length];
+// With every Pokémon taken, the slot's own one is shared. `off`: generations to leave out.
+export function freePick(slotHash, used, off = []) {
+  const pool = off.length ? AVAILABLE.filter((id) => !off.includes(generationOf(id))) : AVAILABLE;
+  const start = slotHash % pool.length;
+  for (let i = 0; i < pool.length; i++) {
+    const id = pool[(start + i) % pool.length];
     if (!used.has(id)) return id;
   }
-  return AVAILABLE[start];
+  return pool[start];
 }
 
 // Dex numbers whose name contains the search, whose number starts with it ("25", "#025"),

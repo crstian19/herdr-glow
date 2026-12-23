@@ -39,6 +39,15 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   strip (off by default; Red/Blue to Emerald). With the strip in the
   layout, the agents list (`glow-agents`) shows each agent's Pokémon face: determined while it
   works, worried while it waits on you, happy when it's done.
+  Your work trains them: each turn an agent finishes is experience (a sub-agent's turns train its
+  parent's Pokémon), so they level up and evolve at the games' levels, and how an agent works
+  gives its Pokémon a personality. Close an agent and its Pokémon waits in the box, level and
+  all, for a later one. **Pokémon PC** (the button on the strip, or the command palette) shows it
+  all: every Pokémon's data and evolution line, the Pokédex by region, the eight medals of each of
+  the nine regions (win all eight and a legendary joins you), eggs, 38 achievements and your
+  stats. An egg comes with every 100 turns, 20 merged pull requests or 7-day streak (free
+  weekends don't break it) and hatches after 30 turns into a species you haven't met. Its
+  Settings choose which generations you play with.
 - **Tab names** (`glow-tabs`): Herdr's tab bar, but a tab Herdr named after its agent
   ("Codex", "omp") shows the agent's live title while it runs and keeps its last title once it
   ends (also after a restart), instead of the agent's name. With no title seen, the terminal's
@@ -103,14 +112,17 @@ The usage bar and Insights do more. Read [docs/usage-limits](docs/usage-limits/R
 
 - **pokemon-agents** ships no art. On first use it runs `curl` to download sprite sheets and
   portraits from [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab), menu
-  icons and the Poké Ball from [PokeAPI](https://github.com/PokeAPI/sprites), route maps from
+  icons, front sprites, medals, the egg and the Poké Ball from [PokeAPI](https://github.com/PokeAPI/sprites), route maps from
   [VGMaps](https://www.vgmaps.com) and the ball's sounds into
   `~/.config/herdr-app/data/pokemon-agents/`, and cuts them with ImageMagick (`magick`, or
   `convert` on version 6). Cries (PokeAPI or Pokémon Showdown) are fetched only once you turn them
   on, and need `ffmpeg` for the softer done chirp. Without ImageMagick it shows names only. With
   cries on you also hear Herdr's own alert sounds; point them at
   `mods/pokemon-agents/silent.mp3` in `settings.json` (`sounds.blocked`, `sounds.done`) to hear
-  only the Pokémon.
+  only the Pokémon. The game (levels, box, medals) is kept in Herdr's own shared state, on this
+  machine. Every 30 minutes, if the GitHub CLI is installed and signed in, it runs
+  `gh search prs --author=@me --merged` to count your merged pull requests since the game
+  started; turn that off in the PC, under Settings.
 
 ## Development
 
@@ -123,7 +135,7 @@ Every test lives under `test/`, one folder per subject:
 
 - `test/usage-limits/`: the usage bar mod
 - `test/insights/`: the Insights mod
-- `test/pokemon-agents/`: the Pokémon agents name tags
+- `test/pokemon-agents/`: the Pokémon agents name tags, the game's rules and the PC's numbers
 - `test/glow-agents/`: the Pokémon face each agent row shows
 - `test/glow-tabs/`: the tab labels
 - `test/glow-notify/`: the desktop notification text and its click waiter
@@ -132,7 +144,7 @@ Every test lives under `test/`, one folder per subject:
 `mods/` holds only what gets installed.
 
 The quality gate (eslint, no comments, no copied code, shellcheck) covers `mods/usage-limits`
-and its tooling only. Insights' installer and packaging checks are not included: here it is
+and the scripts in `tools/` only. Insights' installer and packaging checks are not included: here it is
 installed with the rest of the layout.
 
 `glow-agents`, `glow-pane` and `glow-tabs` are copies of Herdr's own `agents`, `pane` and `tabs`

@@ -60,7 +60,7 @@ palette hint, split into two roles that size their own layout blocks.
 - Source: https://github.com/nozikov/herdr-usage-limits
 - License: MIT, Copyright (c) 2026 Anton Nozikov (full text in `docs/usage-limits/LICENSE`)
 
-`mods/usage-limits`, `tools/`, `test/quality/`, `test/usage-limits/`, `eslint.config.js`, `.jscpd.json` and
+`mods/usage-limits`, `tools/quality/`, `test/quality/`, `test/usage-limits/`, `eslint.config.js`, `.jscpd.json` and
 `package.json` come from it. Changes: the NaN credits provider (`providers/nan.js`,
 `helpers/nan.sh`, `helpers/awk/omp-key.awk`, `icons/nan.png`), a shared `helpers/bearer-get.sh`,
 glow cell bars (`lib/glow.js`), bar alignment, a NaN credit budget, session tooltips and
@@ -89,9 +89,15 @@ Changes: name tags from `tag.js` (support/fix label, else a name given, else the
 title), cries off by default and no copies of Herdr's sounds (Herdr's own play as usual), cries
 fetched only while on, no downloads or probes during `herdr-app check`, the faces drawn in
 `glow-agents` instead of a separate agents list, and every generation up to #1025 instead of the
-first 151 (`pick.js`; names from PokeAPI's species data).
+first 151 (`pick.js`; names from PokeAPI's species data). The game is new here: levels, evolution,
+the box, medals, eggs, achievements and the PC (`progress.js`, `summary.js`, `game.js`, `dex.js`,
+`pc.js`).
+
+`mods/pokemon-agents/species.js` is generated from PokeAPI's data tables
+(https://github.com/PokeAPI/pokeapi, BSD-3-Clause, Copyright (c) 2013-2023 Paul Hallett and
+PokéAPI contributors; full text in `docs/pokemon-agents/LICENSE-pokeapi.md`).
 
 The mod downloads, never ships, the art and sounds: PMD SpriteCollab sprites and portraits
-(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites and cries, Pokémon Showdown cries and menu icons,
+(CC BY-NC 4.0, by the PMDCollab artists), PokeAPI sprites (menu icons, front sprites, medals, egg) and cries, Pokémon Showdown cries and menu icons,
 VGMaps route maps, and Pokémon Essentials sound effects. Pokémon and related names are
 trademarks of Nintendo, Creatures and GAME FREAK; this is an unofficial fan mod.

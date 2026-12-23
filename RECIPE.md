@@ -135,6 +135,17 @@ shipped `agents` and `pane` mods.
   went away stops its wobble timer. Agents idle since Herdr started (no `changed_at`) sleep.
   The `scale` prop of the earlier strip is gone. `init()` starts no downloads, probes or timers
   under `herdr-app check`.
+- The Pokémon game, in the same mod. `progress.js` holds every rule and `summary.js` every number
+  the PC shows, both pure and tested; `game.js` reads and writes the save (shared
+  `pokemon-agents.save`); `pc.js` draws the PC (1080x720 dialog); `dex.js` and the generated
+  `species.js` hold types, evolutions, regions and medals. To rebuild `species.js`, download
+  `pokemon_species.csv`, `pokemon_evolution.csv` and `pokemon_types.csv` from PokeAPI's
+  `data/v2/csv` and run `node tools/pokedex/build.mjs <folder> mods/pokemon-agents/species.js`.
+  Experience is the core's own `turn` counter per terminal, so turns finished while the app was
+  closed still count and none counts twice. A Pokémon goes to the box a minute after its agent
+  goes. Commands: `pokemon-agents.pc`, `.pc-dex`, `.pc-medals`, `.pc-goals`, `.pc-stats`,
+  `.pc-settings`. The generations turned off live in the save (`off`): they stop new arrivals, box
+  picks, eggs and evolutions, never what's already earned.
 - `mods/glow-agents/pokemon.js`: with the strip running, each agent row shows its Pokémon in
   place of the program icon: a 32px rounded PMDCollab portrait (row 38px tall) whose face follows
   the status (Determined working, Worried blocked, Happy done, else Normal; Normal or the first
