@@ -5,9 +5,10 @@ import { h_flex, v_flex } from "gpui-base";
 import { agents, theme, props, run, shared, setShared, closeOverlay, checking } from "herdr";
 import { NAMES, nameOf, dexNo } from "./names.js";
 import { MEDAL_TURNS, REGIONS, isLegend, lineOf, speciesIn, typesOf } from "./dex.js";
+import { BALLS, ballFor } from "./balls.js";
 import * as P from "./progress.js";
 import * as S from "./summary.js";
-import { ensureEgg, ensureFront, ensureIcons, ensureMedal, iconPath, FRONT } from "./sprites.js";
+import { ensureBall, ensureEgg, ensureFront, ensureIcons, ensureMedal, iconPath, FRONT } from "./sprites.js";
 import { GITHUB_KEY, commit, game, tagOf, tabsById } from "./game.js";
 
 export const PC_SIZE = { width: 1080, height: 720 };
@@ -102,6 +103,8 @@ function details(v, t, cx, save, entry, list) {
   const { level, part, left } = P.levelProgress(mon.xp);
   const nature = P.personalityOf(mon);
   const front = art(v, cx, `front-${mon.id}-${!!mon.shiny}`, () => ensureFront(mon.id, !!mon.shiny));
+  const kind = ballFor(uid, mon);
+  const ball = art(v, cx, `ball-${kind}`, async () => (await ensureBall(kind)).still);
   const agent = pane && list.find((a) => a.pane === pane);
   const tabs = tabsById();
   const others = list.filter((a) => a.pane && a.pane !== pane && save.panes[a.pane]);
@@ -112,6 +115,7 @@ function details(v, t, cx, save, entry, list) {
       .flex().items_center().justify_center()
       .child(front ? image(front).w(FRONT).h(FRONT) : div())
       .child(div().absolute().top(10).left(12).text_size(11).text_color(t.dim).child(dexNo(mon.id)))
+      .when(!!ball, (el) => el.child(div().id("ball").absolute().bottom(2).right(2).tooltip(BALLS[kind]).child(image(ball).size(45))))
       .when(!!mon.shiny, (el) => el.child(div().absolute().top(10).right(12).text_size(12).text_color(t.solid).child("★ Shiny"))))
     .child(h_flex().w_full().items_center().justify_between().gap(8)
       .child(div().min_w(0).truncate().text_size(18).font_semibold().text_color(t.foreground).child(nameOf(mon.id)))
@@ -132,7 +136,7 @@ function details(v, t, cx, save, entry, list) {
       .child(v_flex().w_full().gap(3).child(label(t, "Personality"))
         .child(text(nature ? `${nature}: ${P.PERSONALITIES[nature]}` : "Still getting to know it", 12, t.foreground)))
       .child(v_flex().w_full().gap(3).child(label(t, "Origin"))
-        .child(text(`${S.originOf(mon)} on ${S.dateOf(mon.met.at)}${mon.met.id === mon.id ? "" : `, as ${nameOf(mon.met.id)}`} · ${S.regionOf(mon.id)}`, 12, t.foreground)))
+        .child(text(`${S.originOf(mon)} on ${S.dateOf(mon.met.at)}${mon.met.id === mon.id ? "" : `, as ${nameOf(mon.met.id)}`} · ${S.regionOf(mon.id)} · ${BALLS[kind]}`, 12, t.foreground)))
       .child(v_flex().w_full().gap(4).child(label(t, "Evolution")).child(evolutionLine(v, t, save, mon))))
     .child(v_flex().w_full().gap(8)
       .child(text(agent ? `Working on: ${tagOf(agent, tabs)}` : waitingText(save, mon), 11.5, t.muted))

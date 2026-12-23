@@ -413,3 +413,20 @@ test("a turn cut short isn't charged to the next agent in that terminal", () => 
   P.timeTurns([agent(5, { status: "blocked" })], began, took, 54031000);
   assert.deepEqual(took, { t5: 30000 });
 });
+
+test("shinies: about one in 50 new Pokémon, twice that with a week's streak", () => {
+  const share = (days) => {
+    const save = game();
+    for (let d = 0; d < days; d++) save.days[P.dayKey(NOON - d * DAY)] = 1;
+    let shiny = 0;
+    for (let n = 0; n < 6000; n++) {
+      save.mons = {};
+      save.panes = {};
+      if (save.mons[P.joinTeam(save, agent(n), NOON, [])].shiny) shiny++;
+    }
+    return shiny / 6000;
+  };
+  const usual = share(1), streak = share(7);
+  assert.ok(Math.abs(usual - 1 / P.SHINY_ODDS) < 0.007, `${usual}`);
+  assert.ok(Math.abs(streak - 1 / P.SHINY_ODDS_STREAK) < 0.01, `${streak}`);
+});

@@ -123,7 +123,8 @@ shipped `agents` and `pane` mods.
   [docs/insights/RECIPE.md](docs/insights/RECIPE.md); the changes in this repo are listed in
   README.md and NOTICE.md.
 - `mods/pokemon-agents` (optional, not in the layout): a bottom strip with one Pokémon per agent
-  from `agents()`, art downloaded on first use (see README). It is Pokémon agents plus v0.3.1
+  from `agents()`, art downloaded on first use (see
+  [docs/pokemon-agents](docs/pokemon-agents/README.md), which also explains the game). It is Pokémon agents plus v0.3.1
   (scenery, Poké Ball entrances, cries) with local changes. `tag.js` builds each name tag: the
   terminal's `support` or `fix` label, else what Herdr's `tabs` mod would show (a pane name, else a
   tab name someone gave that isn't the program's name, else the agent's live title without its
@@ -137,14 +138,16 @@ shipped `agents` and `pane` mods.
   under `herdr-app check`.
 - The Pokémon game, in the same mod. `progress.js` holds every rule and `summary.js` every number
   the PC shows, both pure and tested; `game.js` reads and writes the save (shared
-  `pokemon-agents.save`); `pc.js` draws the PC (1080x720 dialog); `dex.js` and the generated
-  `species.js` hold types, evolutions, regions and medals. To rebuild `species.js`, download
+  `pokemon-agents.save`); `pc.js` draws the PC (1080x720 dialog); `balls.js`
+  works out which ball each Pokémon comes in (nothing saved: it follows from how it was met);
+  `dex.js` and the generated `species.js` hold types, evolutions, regions and medals. To rebuild `species.js`, download
   `pokemon_species.csv`, `pokemon_evolution.csv` and `pokemon_types.csv` from PokeAPI's
   `data/v2/csv` and run `node tools/pokedex/build.mjs <folder> mods/pokemon-agents/species.js`.
   Experience is the core's own `turn` counter per terminal, so turns finished while the app was
   closed still count and none counts twice. A Pokémon goes to the box a minute after its agent
   goes. Commands: `pokemon-agents.pc`, `.pc-dex`, `.pc-medals`, `.pc-goals`, `.pc-stats`,
-  `.pc-settings`. The generations turned off live in the save (`off`): they stop new arrivals, box
+  `.pc-settings`. A shiny's `shiny: true` is in the save too: it picks the shiny sheets, the burst
+  of stars and the ★ on the tag. The generations turned off live in the save (`off`): they stop new arrivals, box
   picks, eggs and evolutions, never what's already earned.
 - `mods/glow-agents/pokemon.js`: with the strip running, each agent row shows its Pokémon in
   place of the program icon: a 32px rounded PMDCollab portrait (row 38px tall) whose face follows
