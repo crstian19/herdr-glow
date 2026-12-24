@@ -23,7 +23,7 @@ const QUICK_TURN = 45 * 1000;
 const HABIT_TURNS = 10; // turns before a Pokémon shows a personality
 const TURNS_KEPT = 800; // terminals whose turn count is remembered
 const DAYS_KEPT = 400;
-const PRS_KEPT = 1000;
+const PRS_KEPT = 20000;
 
 // ---- levels ---------------------------------------------------------------------
 
@@ -57,7 +57,7 @@ export function newSave(now) {
   return {
     v: 1, at: now, next: 1, mons: {}, panes: {}, turns: {}, dex: {}, days: {}, hours: Array(24).fill(0),
     gens: Array(REGIONS.length).fill(0), apps: {}, stats: Object.fromEntries(STATS.map((k) => [k, 0])),
-    medals: {}, champions: {}, done: {}, eggs: [], marks: { turns: 0, prs: 0, streak: 0 }, prs: { seen: [], at: 0 }, off: [],
+    medals: {}, champions: {}, done: {}, eggs: [], marks: { turns: 0, prs: 0, streak: 0, paid: {} }, prs: { seen: [], at: 0 }, off: [],
   };
 }
 
@@ -68,7 +68,7 @@ export function readSave(raw) {
   const base = newSave(s.at);
   for (const k of ["mons", "panes", "turns", "dex", "days", "apps", "medals", "champions", "done"]) s[k] = obj(s[k]);
   s.stats = Object.fromEntries(STATS.map((k) => [k, num(obj(s.stats)[k])]));
-  s.marks = { ...base.marks, ...obj(s.marks) };
+  s.marks = { ...base.marks, ...obj(s.marks), paid: obj(s.marks?.paid) };
   s.prs = { seen: Array.isArray(s.prs?.seen) ? s.prs.seen : [], at: num(s.prs?.at) };
   for (const k of ["hours", "gens"]) s[k] = base[k].map((_, i) => num(s[k]?.[i]));
   s.prs.seen = s.prs.seen.map((id) => (String(id).includes("#") ? prKey(id) : id));
@@ -88,16 +88,19 @@ export function dayKey(ms) {
 }
 
 // Days in a row with work, up to today. Today without work yet doesn't break it, nor does a free weekend.
-export function streakOf(days, now) {
+export const streakOf = (days, now) => streakIn(days, now).n;
+
+function streakIn(days, now) {
   const d = new Date(now);
   d.setHours(12, 0, 0, 0);
-  let streak = 0;
+  let n = 0, from = "";
   for (let i = 0; i < DAYS_KEPT; i++) {
-    if (days[dayKey(d.getTime())] > 0) streak += 1;
+    const key = dayKey(d.getTime());
+    if (days[key] > 0) { n += 1; from = key; }
     else if (i > 0 && d.getDay() % 6 !== 0) break;
     d.setDate(d.getDate() - 1);
   }
-  return streak;
+  return { n, from };
 }
 
 // ---- the generations you play with ------------------------------------------------
@@ -107,7 +110,8 @@ export const wants = (save, id) => wantsGen(save, generationOf(id));
 const basesOf = (save) => basesFor((gen) => wantsGen(save, gen));
 
 // Turns a generation on or off. The last one stays on: somebody has to come.
-export function toggleGen(save, gen) {
+export function toggleGen(save, gen, now = Date.now()) {
+  save.offAt = now;
   if (!wantsGen(save, gen)) save.off = save.off.filter((g) => g !== gen);
   else if (save.off.length < REGIONS.length - 1) save.off = [...save.off, gen].sort((a, b) => a - b);
 }
@@ -182,7 +186,10 @@ function addMon(save, id, now, more) {
 export const paneOf = (save, uid) => Object.keys(save.panes).find((p) => save.panes[p] === uid) ?? null;
 export const isResting = (m) => isFinal(m.id) && levelOf(m.xp) >= REST_LEVEL;
 // Out with an agent on another computer that shares this game.
-export const isAway = (save, uid, now) => save.away?.[uid] > now && !paneOf(save, uid);
+// A computer silent for this long no longer holds its Pokémon.
+const AWAY_FOR = 3 * 86400e3;
+export const isAway = (save, uid, now) => !paneOf(save, uid)
+  && Object.values(obj(save.others)).some((d) => d.at > now - AWAY_FOR && d.out.includes(uid));
 const used = (save) => new Set(Object.values(save.panes).map((uid) => save.mons[uid].id));
 
 // A species nobody has met yet, from `pool`; one you know when they all are.
@@ -251,10 +258,11 @@ export function chooseSpecies(save, pane, id, now) {
 // ---- eggs -----------------------------------------------------------------------
 
 export const EGG_WHY = { turns: "100 turns together", prs: "20 merged pull requests", streak: "a 7-day streak" };
-// The same egg on every computer: all of them count the same pull requests and the same streak.
+// The same egg on every computer that shares the game (`gid`): all of them count the same pull
+// requests and the same streak. In a game that grew apart, it's another egg.
 export const eggKey = (e) => {
   const when = { prs: () => "", streak: () => dayKey(e.at) }[e.why]?.() ?? e.at;
-  return [e.why, e.mark ?? e.at, when].filter((x) => x !== "").join(".");
+  return [e.why, e.gid ?? "", e.mark ?? e.at, when].filter((x) => x !== "").join(".");
 };
 
 export const eggUid = (e) => `egg.${eggKey(e)}`;
@@ -268,14 +276,32 @@ export function settle(save, now) {
   return events;
 }
 
+// Eggs already given, counted in what earned them. A streak's go by the day it began: a computer
+// that missed a day sees a shorter streak, and must not pay the long one again once they're joined.
+function eggMarks(save, run) {
+  const { paid } = save.marks;
+  if (save.marks.streak) { // a save from before this was kept by day
+    if (run.n >= save.marks.streak) paid[run.from] = save.marks.streak;
+    save.marks.streak = 0;
+  }
+  const streak = Math.max(0, ...Object.keys(paid).filter((day) => run.n && day >= run.from).map((day) => paid[day]));
+  return { turns: save.marks.turns, prs: save.marks.prs, streak };
+}
+
 function eggsDue(save, now, events) {
-  const at = { turns: save.stats.turns, prs: save.stats.prs, streak: streakOf(save.days, now) };
-  if (at.streak < save.marks.streak) save.marks.streak = 0; // a broken streak starts again
+  const run = streakIn(save.days, now);
+  const at = { turns: save.stats.turns, prs: save.stats.prs, streak: run.n };
+  const marks = eggMarks(save, run);
+  const mark = (why, n) => {
+    marks[why] = n;
+    if (why !== "streak") save.marks[why] = n;
+    else if (n > 0) save.marks.paid[run.from] = n;
+  };
   for (const why of Object.keys(EGG_EVERY)) {
-    while (at[why] - save.marks[why] >= EGG_EVERY[why]) {
-      if (save.eggs.length >= EGG_SLOTS) { save.marks[why] = at[why] - EGG_EVERY[why]; break; } // one waits for a free slot
-      save.marks[why] += EGG_EVERY[why];
-      save.eggs.push({ n: 0, why, at: now, mark: save.marks[why] });
+    while (at[why] - marks[why] >= EGG_EVERY[why]) {
+      if (save.eggs.length >= EGG_SLOTS) { mark(why, at[why] - EGG_EVERY[why]); break; } // one waits for a free slot
+      mark(why, marks[why] + EGG_EVERY[why]);
+      save.eggs.push({ n: 0, why, at: now, mark: marks[why], ...(save.gid ? { gid: save.gid } : {}) });
       events.push({ type: "egg", why });
     }
   }
@@ -320,7 +346,7 @@ function winMedals(save, gen, now, events) {
   if (save.champions[gen] || save.gens[gen - 1] < MEDAL_TURNS.at(-1)) return;
   save.champions[gen] = now;
   const legends = LEGENDARY.filter((id) => generationOf(id) === gen);
-  const uid = addMon(save, newcomer(save, legends, hash(`champion:${gen}:${save.at}`)), now, { how: "champion", from: `champion.${gen}` });
+  const uid = addMon(save, newcomer(save, legends, hash(`champion:${gen}:${save.at}`)), now, { how: "champion", from: `champion.${save.gid}.${gen}` });
   save.mons[uid].out = now;
   events.push({ type: "champion", gen, uid });
 }

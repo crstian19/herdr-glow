@@ -111,8 +111,8 @@ before installing them:
   collector under `~/.cache/herdr-insights/`; turn a machine off in its settings.
 - **pokemon-agents** ships no art: it downloads it with `curl` the first time it's needed, and cuts
   it with ImageMagick. If the GitHub CLI is signed in, it asks GitHub every 30 minutes for your
-  merged pull requests; you can turn that off. Your save stays on this machine, unless you set up a
-  CouchDB of yours to play the same game on several computers. The full list is in
+  merged pull requests; you can turn that off. Your save stays on this machine, unless you
+  share it between computers, in a file or through a CouchDB of yours. The full list is in
   [docs/pokemon-agents](docs/pokemon-agents/README.md#what-it-does-on-your-machine).
 
 ## Development
