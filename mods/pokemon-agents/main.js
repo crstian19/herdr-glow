@@ -24,7 +24,8 @@ import { NAMES, nameOf, dexNo } from "./names.js";
 import { ballFor } from "./balls.js";
 import { freePick, isShown, matches } from "./pick.js";
 import { GAMES, sceneFor, sceneChoiceOf, ensureScene } from "./scenes.js";
-import { syncCloud, takeWon } from "./cloud.js";
+import { syncCloud, takeWon, thisHost } from "./cloud.js";
+import { identify, isHere } from "./merge.js";
 import * as P from "./progress.js";
 import { KEY, GITHUB_KEY, savedPicks, rawGame, game, commit, tabsById, labelsByAddress, tagOf } from "./game.js";
 import { initPc, renderPc, PC_SIZE } from "./pc.js";
@@ -169,11 +170,13 @@ export default class PokemonAgents extends View {
     this.seen = {}; // address -> its status at the last tick (no cry for one already blocked)
     this.cried = 0;
     this.startedAt = Date.now();
+    this.host = null; // which computer this is (cloud.js); no turn is counted before knowing
     this.sfx = {}; // the ball's sounds: { throw?, open? }
     this.ball = null; // Poké Ball art: null loading, meta, or false (none: Pokémon just appear)
     this.balls = {}; // the other balls' art, by kind (balls.js): null loading, else meta
     // Local change: during `herdr-app check`, don't download or probe for ImageMagick.
     if (checking()) return;
+    cx.spawn(async () => { this.host = await thisHost(); });
     cx.spawn(async () => { try { this.sfx = await ensureSfx(); } catch {} });
     cx.spawn(async (cx) => {
       try { this.ball = await ensureBall(); } catch { this.ball = false; }
@@ -309,6 +312,7 @@ export default class PokemonAgents extends View {
 
   // Brings the saved game up to date: who joined or left, and every turn finished since last time.
   play(list, now) {
+    if (this.host === null) return;
     P.timeTurns(list, this.began, this.took, now);
     for (const a of list) if (a.pane) this.homes[a.pane] = a.address.includes("/") ? a.address.split("/")[0] : null;
     const raw = rawGame();
@@ -318,6 +322,12 @@ export default class PokemonAgents extends View {
     this.synced = now;
     const world = { agents: list, terminals: terminals(), now };
     if (!raw) { commit(P.startGame({ ...world, agents: list.map(withSpace), picks: savedPicks() })); return; }
+    if (!isHere(raw, this.host)) {
+      const save = game();
+      identify(save, this.host);
+      commit(save);
+      return;
+    }
     const here = new Set(list.map((a) => a.pane).filter(Boolean));
     const gone = P.gonePanes({ panes: raw.panes, here, missing: this.missing, homes: this.homes, machines: machines() ?? [], now, after: BOX_AFTER });
     if (!P.needsSync(raw, { ...world, gone })) return;

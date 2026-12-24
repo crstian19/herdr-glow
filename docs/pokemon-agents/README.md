@@ -79,9 +79,20 @@ medals are kept, and come back when you turn it on again.
 
 ## The same game on several computers
 
-Off by default. With a [CouchDB](https://couchdb.apache.org) of yours, every computer plays the same
-game: turns, levels, medals, eggs and the Pokédex add up, also when they were offline. Each one keeps
-its own agents, and a Pokémon that is out on one computer isn't handed out on another.
+Turns, levels, medals, eggs and the Pokédex of all your computers add up, also what each did offline.
+Each one keeps its own agents, and a Pokémon that is out on one isn't handed out on another. There are
+two ways, and you can mix them: every computer's turns are counted apart, so nothing counts twice
+whichever way it arrives.
+
+### In a file
+
+In the PC, under Settings, "Carry it in a file" asks for a folder: a USB stick, or one that Syncthing
+or similar keeps the same everywhere. Your game is joined with the `pokemon-game.json` in it, and the
+result is saved there and on your computer. Do the same on the other computer, as often as you like.
+
+### Through a server
+
+Off by default. It needs a [CouchDB](https://couchdb.apache.org) of yours, and then it's automatic.
 
 1. On the server, as its administrator, make a database and a user that can only open that one:
 
@@ -107,8 +118,9 @@ its own agents, and a Pokémon that is out on one computer isn't handed out on a
 The PC's Settings tab says when it last synced, or what's wrong. It sends a minute after something
 changes and looks for news every five. The first time, the games of both computers are joined and
 nothing is lost. To stop, delete the file: the game goes on with all it has.
+Update the mod on every computer: an older version refuses a game saved by a newer one.
 
-What is sent: the Pokémon with their levels and dates, the medals, achievements and eggs, the counts
+What is sent, or saved in the file: the Pokémon with their levels and dates, the medals, achievements and eggs, the counts
 behind Stats (with the names of the programs, like Claude Code) and a fingerprint of each merged pull
 request, to count it once. Names of spaces, projects and repositories stay on each computer. The
 address must be `https`, and only `curl` reads the password.
@@ -126,7 +138,7 @@ address must be `https`, and only `curl` reads the password.
   `gh search prs --author=@me --merged` every 30 minutes to count the pull requests merged since
   the game started. Turn it off in the PC, under Settings.
 - **Your save.** It stays on this machine, in Herdr's own shared state, unless you
-  [share it](#the-same-game-on-several-computers) through a server of yours.
+  [share it](#the-same-game-on-several-computers) through a server of yours or in a file.
 - **Cries.** They're downloaded only once you turn them on. Herdr's own alert sounds keep playing;
   to hear only the Pokémon, point `sounds.blocked` and `sounds.done` in `settings.json` at
   `mods/pokemon-agents/silent.mp3`.

@@ -2,14 +2,14 @@
 // and the numbers. main.js opens it with props { pc: true, uid?, tab? }; it draws what the strip saves.
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, theme, props, run, shared, setShared, closeOverlay, checking } from "herdr";
+import { agents, theme, props, run, shared, setShared, closeOverlay, checking, pickFolder } from "herdr";
 import { NAMES, nameOf, dexNo } from "./names.js";
 import { MEDAL_TURNS, REGIONS, isLegend, lineOf, speciesIn, typesOf } from "./dex.js";
 import { BALLS, ballFor } from "./balls.js";
 import * as P from "./progress.js";
 import * as S from "./summary.js";
 import { ensureBall, ensureEgg, ensureFront, ensureIcons, ensureMedal, iconPath, FRONT } from "./sprites.js";
-import { CONFIG, cloud, syncCloud } from "./cloud.js";
+import { CONFIG, FILE, cloud, syncCloud, syncFolder } from "./cloud.js";
 import { GITHUB_KEY, commit, game, tagOf, tabsById } from "./game.js";
 
 export const PC_SIZE = { width: 1080, height: 720 };
@@ -343,6 +343,26 @@ function cloudCard(v, t) {
       .child(chip(t, "sync-now", state === "off" ? "Check again" : "Sync now", true, (cx) => cx.spawn(async (cx) => { await syncCloud(true); cx.notify(); }))));
 }
 
+function fileCard(v, t) {
+  const pick = (cx) => cx.spawn(async (cx) => {
+    try {
+      const folder = await pickFolder({ prompt: "Use this folder" });
+      if (!folder) return;
+      const { path, computers } = await syncFolder(folder);
+      v.file = { text: `Done: ${path} has the game of ${computers} computer${computers === 1 ? "" : "s"}, and so do you.` };
+    } catch (e) {
+      v.file = { text: String(e?.message ?? e), bad: true };
+    }
+    cx.notify();
+  });
+  return card(t).w_full().flex_none()
+    .child(h_flex().w_full().items_center().justify_between().gap(10)
+      .child(v_flex().min_w(0).flex_1().gap(3)
+        .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Carry it in a file"))
+        .child(text(v.file?.text ?? `Choose a folder, like a USB stick: your game is saved there in ${FILE}, joined with the one it has. Do the same on the other computer. Nothing is lost or counted twice, however often you do it.`, 11.5, v.file?.bad ? t.blocked : t.muted)))
+      .child(chip(t, "file-sync", "Choose a folder…", true, pick)));
+}
+
 function settingsTab(v, t, save) {
   const github = shared(GITHUB_KEY) !== false;
   const stray = P.unwantedPanes(save).length;
@@ -364,6 +384,7 @@ function settingsTab(v, t, save) {
           .child(chip(t, "gh-on", "On", github, () => setShared(GITHUB_KEY, true)))
           .child(chip(t, "gh-off", "Off", !github, () => setShared(GITHUB_KEY, false))))))
     .child(cloudCard(v, t))
+    .child(fileCard(v, t))
     .child(text("Cries and the scenery behind the strip are in the picker: right-click any Pokémon on the strip.", 11.5, t.dim));
 }
 
