@@ -9,6 +9,7 @@ import { BALLS, ballFor } from "./balls.js";
 import * as P from "./progress.js";
 import * as S from "./summary.js";
 import { ensureBall, ensureEgg, ensureFront, ensureIcons, ensureMedal, iconPath, FRONT } from "./sprites.js";
+import { CONFIG, cloud, syncCloud } from "./cloud.js";
 import { GITHUB_KEY, commit, game, tagOf, tabsById } from "./game.js";
 
 export const PC_SIZE = { width: 1080, height: 720 };
@@ -22,7 +23,7 @@ export function initPc(v, cx) {
   Object.assign(v, { tab: p.tab ?? "box", uid: p.uid ?? null, sort: "recent", gen: 1, icons: false, art: {}, giving: false });
   if (checking()) return;
   cx.spawn(async (cx) => { try { await ensureIcons(); v.icons = true; } catch {} cx.notify(); });
-  cx.timer.every(1000, (cx) => { const s = shared(P.SAVE_KEY); if (s !== v.drawn) cx.notify(); });
+  cx.timer.every(1000, (cx) => { if (shared(P.SAVE_KEY) !== v.drawn || (v.tab === "settings" && JSON.stringify(cloud) !== v.cloud)) cx.notify(); });
 }
 
 // A picture made on first use; null until it's there. A failed one is tried again after a minute.
@@ -92,7 +93,8 @@ function evolutionLine(v, t, save, mon) {
   return h_flex().w_full().flex_wrap().items_center().gap(4).children(stages.map(stage));
 }
 
-function waitingText(save, mon) {
+function waitingText(save, uid, mon) {
+  if (P.isAway(save, uid, Date.now())) return "Out with an agent on another computer.";
   if (!P.wants(save, mon.id)) return "In the box: its generation is off in Settings.";
   return P.isResting(mon) ? "Resting in the box. It only comes out if you ask it to." : "Waiting in the box for your next agent.";
 }
@@ -139,7 +141,7 @@ function details(v, t, cx, save, entry, list) {
         .child(text(`${S.originOf(mon)} on ${S.dateOf(mon.met.at)}${mon.met.id === mon.id ? "" : `, as ${nameOf(mon.met.id)}`} · ${S.regionOf(mon.id)} · ${BALLS[kind]}`, 12, t.foreground)))
       .child(v_flex().w_full().gap(4).child(label(t, "Evolution")).child(evolutionLine(v, t, save, mon))))
     .child(v_flex().w_full().gap(8)
-      .child(text(agent ? `Working on: ${tagOf(agent, tabs)}` : waitingText(save, mon), 11.5, t.muted))
+      .child(text(agent ? `Working on: ${tagOf(agent, tabs)}` : waitingText(save, uid, mon), 11.5, t.muted))
       .child(h_flex().flex_wrap().gap(6)
         .when(!!agent, (el) => el.child(button("go", "Go to its agent", () => { closeOverlay(props().overlay); run("pane.focus", { pane }); })))
         .when(others.length > 0, (el) => el.child(button("give", v.giving ? "Cancel" : agent ? "Swap with…" : "Give to an agent…", (cx) => { v.giving = !v.giving; cx.notify(); })))))
@@ -324,6 +326,23 @@ function genCell(v, t, save, region) {
     .child(text(on ? "✓ On" : "Off", 11, on ? t.done : t.dim));
 }
 
+function cloudCard(v, t) {
+  v.cloud = JSON.stringify(cloud);
+  const { state, at, computers, error } = cloud;
+  const note = {
+    off: `Off. To play the same game on several computers, write the address of your CouchDB in ${CONFIG}. The guide tells how.`,
+    starting: "Connecting…",
+    on: `Synced ${S.ago(at, Date.now())} · ${computers} computer${computers === 1 ? "" : "s"}. Project names and conversations are never sent.`,
+    error: `${error} Your game goes on here, and it tries again every few minutes.`,
+  }[state];
+  return card(t).w_full().flex_none()
+    .child(h_flex().w_full().items_center().justify_between().gap(10)
+      .child(v_flex().min_w(0).flex_1().gap(3)
+        .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Sync between computers"))
+        .child(text(note, 11.5, state === "error" ? t.blocked : t.muted)))
+      .child(chip(t, "sync-now", state === "off" ? "Check again" : "Sync now", true, (cx) => cx.spawn(async (cx) => { await syncCloud(true); cx.notify(); }))));
+}
+
 function settingsTab(v, t, save) {
   const github = shared(GITHUB_KEY) !== false;
   const stray = P.unwantedPanes(save).length;
@@ -344,6 +363,7 @@ function settingsTab(v, t, save) {
         .child(h_flex().flex_none().gap(2)
           .child(chip(t, "gh-on", "On", github, () => setShared(GITHUB_KEY, true)))
           .child(chip(t, "gh-off", "Off", !github, () => setShared(GITHUB_KEY, false))))))
+    .child(cloudCard(v, t))
     .child(text("Cries and the scenery behind the strip are in the picker: right-click any Pokémon on the strip.", 11.5, t.dim));
 }
 

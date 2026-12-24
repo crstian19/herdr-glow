@@ -36,7 +36,7 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   - Finished turns give it levels and evolutions; closed agents leave theirs in a box for later ones.
   - Eggs, shinies, 27 kinds of ball, eight medals for each of the nine regions, and 38 achievements.
   - The **Pokémon PC** shows every Pokémon's data, the Pokédex and your stats, and lets you choose
-    which generations you play with.
+    which generations you play with, and, if you want, one game shared by all your computers.
 
   [docs/pokemon-agents](docs/pokemon-agents/README.md) explains how it all works.
 
@@ -111,7 +111,8 @@ before installing them:
   collector under `~/.cache/herdr-insights/`; turn a machine off in its settings.
 - **pokemon-agents** ships no art: it downloads it with `curl` the first time it's needed, and cuts
   it with ImageMagick. If the GitHub CLI is signed in, it asks GitHub every 30 minutes for your
-  merged pull requests; you can turn that off. Your save stays on this machine. The full list is in
+  merged pull requests; you can turn that off. Your save stays on this machine, unless you set up a
+  CouchDB of yours to play the same game on several computers. The full list is in
   [docs/pokemon-agents](docs/pokemon-agents/README.md#what-it-does-on-your-machine).
 
 ## Development
@@ -125,7 +126,7 @@ Every test lives under `test/`, one folder per subject:
 
 - `test/usage-limits/`: the usage bar mod
 - `test/insights/`: the Insights mod
-- `test/pokemon-agents/`: the Pokémon agents name tags, the game's rules, the balls and the PC's numbers
+- `test/pokemon-agents/`: the Pokémon agents name tags, the game's rules, the balls, the PC's numbers and the sync between computers
 - `test/glow-agents/`: the Pokémon face each agent row shows
 - `test/glow-tabs/`: the tab labels
 - `test/glow-notify/`: the desktop notification text and its click waiter

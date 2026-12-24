@@ -24,6 +24,7 @@ import { NAMES, nameOf, dexNo } from "./names.js";
 import { ballFor } from "./balls.js";
 import { freePick, isShown, matches } from "./pick.js";
 import { GAMES, sceneFor, sceneChoiceOf, ensureScene } from "./scenes.js";
+import { syncCloud, takeWon } from "./cloud.js";
 import * as P from "./progress.js";
 import { KEY, GITHUB_KEY, savedPicks, rawGame, game, commit, tabsById, labelsByAddress, tagOf } from "./game.js";
 import { initPc, renderPc, PC_SIZE } from "./pc.js";
@@ -44,6 +45,7 @@ const sceneChoice = () => sceneChoiceOf(shared(SCENE_KEY));
 const SCENE_DIM = 0.5; // how much of the theme's chrome lies over the scene, so the Pokémon stand out
 // A theme color with an alpha ("cc"); colors that aren't #rrggbb are left as they are.
 const alpha = (c, a) => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c + a : c);
+const CLOUD_EVERY = 5000; // how often to see whether sharing the game is due (cloud.js)
 const SYNC_EVERY = 1000; // how often finished turns are looked for
 const BOX_AFTER = 60000; // an agent gone this long hands its Pokémon to the box
 const LEVEL_SHOWN = 5000; // how long "Lv 12!" stays over a Pokémon
@@ -187,6 +189,12 @@ export default class PokemonAgents extends View {
     cx.timer.every(250, (cx) => this.tick(cx));
     cx.timer.after(SETTLE + 2 * SYNC_EVERY, (cx) => this.countMerged(cx));
     cx.timer.every(MERGED_EVERY, (cx) => this.countMerged(cx));
+    cx.timer.every(CLOUD_EVERY, (cx) => cx.spawn(async (cx) => {
+      await syncCloud();
+      const events = rawGame() ? takeWon() : [];
+      if (events.length) this.celebrate(game(), events, agents(), Date.now());
+      cx.notify();
+    }));
     // keys.json: "alt-shift-p": "pokemon-agents.pick" chooses the focused agent's Pokémon.
     cx.spawn(async () => {
       for (;;) {

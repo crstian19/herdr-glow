@@ -77,6 +77,42 @@ medals are kept, and come back when you turn it on again.
 
 ![Your stats](stats.png)
 
+## The same game on several computers
+
+Off by default. With a [CouchDB](https://couchdb.apache.org) of yours, every computer plays the same
+game: turns, levels, medals, eggs and the Pokédex add up, also when they were offline. Each one keeps
+its own agents, and a Pokémon that is out on one computer isn't handed out on another.
+
+1. On the server, as its administrator, make a database and a user that can only open that one:
+
+   ```sh
+   DB=https://couchdb.example.com
+   curl -u admin -X PUT "$DB/pokemon"
+   curl -u admin -X PUT "$DB/_users/org.couchdb.user:pokemon" -H 'Content-Type: application/json' \
+     -d '{"name":"pokemon","password":"A-LONG-PASSWORD","roles":[],"type":"user"}'
+   curl -u admin -X PUT "$DB/pokemon/_security" -H 'Content-Type: application/json' \
+     -d '{"admins":{"names":[],"roles":["_admin"]},"members":{"names":["pokemon"],"roles":[]}}'
+   ```
+
+2. On each computer, write `~/.config/herdr-app/pokemon-sync.curl` and close it to other users with
+   `chmod 600`:
+
+   ```
+   url = "https://couchdb.example.com/pokemon/game"
+   user = "pokemon:A-LONG-PASSWORD"
+   ```
+
+   Only `url`, `user` and `cacert` (for a certificate of your own) may appear, one per line.
+
+The PC's Settings tab says when it last synced, or what's wrong. It sends a minute after something
+changes and looks for news every five. The first time, the games of both computers are joined and
+nothing is lost. To stop, delete the file: the game goes on with all it has.
+
+What is sent: the Pokémon with their levels and dates, the medals, achievements and eggs, the counts
+behind Stats (with the names of the programs, like Claude Code) and a fingerprint of each merged pull
+request, to count it once. Names of spaces, projects and repositories stay on each computer. The
+address must be `https`, and only `curl` reads the password.
+
 ## What it does on your machine
 
 - **Downloads.** The mod ships no art. The first time each thing is needed, `curl` downloads it into
@@ -89,7 +125,8 @@ medals are kept, and come back when you turn it on again.
 - **GitHub.** If the GitHub CLI is installed and signed in, it runs
   `gh search prs --author=@me --merged` every 30 minutes to count the pull requests merged since
   the game started. Turn it off in the PC, under Settings.
-- **Your save.** It stays on this machine, in Herdr's own shared state.
+- **Your save.** It stays on this machine, in Herdr's own shared state, unless you
+  [share it](#the-same-game-on-several-computers) through a server of yours.
 - **Cries.** They're downloaded only once you turn them on. Herdr's own alert sounds keep playing;
   to hear only the Pokémon, point `sounds.blocked` and `sounds.done` in `settings.json` at
   `mods/pokemon-agents/silent.mp3`.

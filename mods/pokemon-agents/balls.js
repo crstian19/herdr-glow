@@ -27,7 +27,8 @@ const BY_TYPE = {
 };
 const isDark = (at) => { const h = new Date(at).getHours(); return h >= 22 || h < 6; };
 
-export function ballFor(seed, { id, met = {}, shiny }) {
+export function ballFor(uid, { id, met = {}, shiny, was }) {
+  const seed = was ?? uid; // its number before this game was shared, so its ball stays the same
   const first = met.id ?? id;
   if (met.how === "champion" || isLegend(first)) return "master";
   if (shiny) return "cherish";

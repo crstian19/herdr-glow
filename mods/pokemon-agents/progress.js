@@ -71,10 +71,11 @@ export function readSave(raw) {
   s.marks = { ...base.marks, ...obj(s.marks) };
   s.prs = { seen: Array.isArray(s.prs?.seen) ? s.prs.seen : [], at: num(s.prs?.at) };
   for (const k of ["hours", "gens"]) s[k] = base[k].map((_, i) => num(s[k]?.[i]));
+  s.prs.seen = s.prs.seen.map((id) => (String(id).includes("#") ? prKey(id) : id));
   s.eggs = Array.isArray(s.eggs) ? s.eggs : [];
   s.off = REGIONS.map((_, i) => i + 1).filter((gen) => Array.isArray(s.off) && s.off.includes(gen));
   if (s.off.length === REGIONS.length) s.off = [];
-  for (const [uid, m] of Object.entries(s.mons)) if (!(m?.id >= 1)) delete s.mons[uid];
+  for (const [uid, m] of Object.entries(s.mons)) if (!(Number.isInteger(m?.id) && m.id >= 1)) delete s.mons[uid];
   for (const [pane, uid] of Object.entries(s.panes)) if (!s.mons[uid]) delete s.panes[pane];
   s.next = Math.max(num(s.next), 1, ...Object.keys(s.mons).map((k) => Number(k) + 1 || 1));
   return s;
@@ -158,7 +159,7 @@ export function evolutionFor(save, uid) {
   if (m.id === EEVEE && options.includes(EEVEE_BY[personalityOf(m)])) return EEVEE_BY[personalityOf(m)];
   const fresh = options.filter((id) => !save.dex[id]);
   const from = fresh.length ? fresh : options;
-  return from[hash(`${uid}:${m.id}`) % from.length];
+  return from[hash(`${m.was ?? uid}:${m.id}`) % from.length];
 }
 
 const register = (save, id, now, shiny) => {
@@ -167,7 +168,11 @@ const register = (save, id, now, shiny) => {
 };
 
 function addMon(save, id, now, more) {
-  const uid = String(save.next++);
+  // With several computers sharing the game, each names its own; the rest of the name says what it
+  // came from, so an egg that hatches on two of them is one Pokémon.
+  const n = String(save.next++);
+  const own = save.me ? `${save.me}.${n}.${now.toString(36)}` : n;
+  const uid = save.me && more.from && !save.mons[more.from] ? more.from : own;
   save.mons[uid] = { id, xp: 0, met: { at: now, id, how: more.how ?? "agent" }, ...(more.shiny ? { shiny: true } : {}), ...(more.space ? { space: more.space } : {}) };
   register(save, id, now, more.shiny);
   if (more.shiny) save.stats.shinies += 1;
@@ -176,6 +181,8 @@ function addMon(save, id, now, more) {
 
 export const paneOf = (save, uid) => Object.keys(save.panes).find((p) => save.panes[p] === uid) ?? null;
 export const isResting = (m) => isFinal(m.id) && levelOf(m.xp) >= REST_LEVEL;
+// Out with an agent on another computer that shares this game.
+export const isAway = (save, uid, now) => save.away?.[uid] > now && !paneOf(save, uid);
 const used = (save) => new Set(Object.values(save.panes).map((uid) => save.mons[uid].id));
 
 // A species nobody has met yet, from `pool`; one you know when they all are.
@@ -191,7 +198,7 @@ const OLD_FRIENDS = 4; // one new agent in this many brings a new Pokémon even 
 // Gives a new agent its Pokémon: the one its pane had, else one waiting in the box (a hatchling
 // first, then one from the same space, then the last put away), else a new one.
 export function joinTeam(save, a, now, events) {
-  const boxed = Object.keys(save.mons).filter((uid) => !paneOf(save, uid) && wants(save, save.mons[uid].id));
+  const boxed = Object.keys(save.mons).filter((uid) => !paneOf(save, uid) && !isAway(save, uid, now) && wants(save, save.mons[uid].id));
   const back = boxed.find((uid) => save.mons[uid].pane === a.pane);
   const taken = used(save);
   const waiting = hash(`${a.pane}:new`) % OLD_FRIENDS === 0 ? [] : boxed.filter((uid) => !isResting(save.mons[uid]) && !taken.has(save.mons[uid].id));
@@ -236,7 +243,7 @@ export function assignTo(save, pane, uid, now) {
 export function chooseSpecies(save, pane, id, now) {
   const mine = save.mons[save.panes[pane]];
   if (mine?.id === id) return;
-  const own = Object.keys(save.mons).filter((uid) => save.mons[uid].id === id && !paneOf(save, uid));
+  const own = Object.keys(save.mons).filter((uid) => save.mons[uid].id === id && !paneOf(save, uid) && !isAway(save, uid, now));
   const uid = own.sort((a, b) => save.mons[b].xp - save.mons[a].xp)[0] ?? addMon(save, id, now, { how: "chosen", space: mine?.space });
   assignTo(save, pane, uid, now);
 }
@@ -244,6 +251,23 @@ export function chooseSpecies(save, pane, id, now) {
 // ---- eggs -----------------------------------------------------------------------
 
 export const EGG_WHY = { turns: "100 turns together", prs: "20 merged pull requests", streak: "a 7-day streak" };
+// The same egg on every computer: all of them count the same pull requests and the same streak.
+export const eggKey = (e) => {
+  const when = { prs: () => "", streak: () => dayKey(e.at) }[e.why]?.() ?? e.at;
+  return [e.why, e.mark ?? e.at, when].filter((x) => x !== "").join(".");
+};
+
+export const eggUid = (e) => `egg.${eggKey(e)}`;
+
+// What's due after joining what two computers did: eggs, medals, champions and achievements.
+export function settle(save, now) {
+  const events = [];
+  REGIONS.forEach((_, i) => winMedals(save, i + 1, now, events));
+  eggsDue(save, now, events);
+  checkAchievements(save, now, events);
+  return events;
+}
+
 function eggsDue(save, now, events) {
   const at = { turns: save.stats.turns, prs: save.stats.prs, streak: streakOf(save.days, now) };
   if (at.streak < save.marks.streak) save.marks.streak = 0; // a broken streak starts again
@@ -251,7 +275,7 @@ function eggsDue(save, now, events) {
     while (at[why] - save.marks[why] >= EGG_EVERY[why]) {
       if (save.eggs.length >= EGG_SLOTS) { save.marks[why] = at[why] - EGG_EVERY[why]; break; } // one waits for a free slot
       save.marks[why] += EGG_EVERY[why];
-      save.eggs.push({ n: 0, why, at: now });
+      save.eggs.push({ n: 0, why, at: now, mark: save.marks[why] });
       events.push({ type: "egg", why });
     }
   }
@@ -277,7 +301,7 @@ function warmEgg(save, now, events) {
   const seed = hash(`egg:${egg.at}:${save.next}`);
   const id = newcomer(save, basesOf(save).filter((b) => generationOf(b) === gen), seed);
   const shiny = hash(`egg:${egg.at}:${save.next}:shiny`) % SHINY_ODDS_EGG === 0;
-  const uid = addMon(save, id, now, { how: "egg", shiny });
+  const uid = addMon(save, id, now, { how: "egg", shiny, from: eggUid(egg) });
   save.mons[uid].out = now;
   save.stats.hatched += 1;
   events.push({ type: "hatch", uid });
@@ -296,7 +320,7 @@ function winMedals(save, gen, now, events) {
   if (save.champions[gen] || save.gens[gen - 1] < MEDAL_TURNS.at(-1)) return;
   save.champions[gen] = now;
   const legends = LEGENDARY.filter((id) => generationOf(id) === gen);
-  const uid = addMon(save, newcomer(save, legends, hash(`champion:${gen}:${save.at}`)), now, { how: "champion" });
+  const uid = addMon(save, newcomer(save, legends, hash(`champion:${gen}:${save.at}`)), now, { how: "champion", from: `champion.${gen}` });
   save.mons[uid].out = now;
   events.push({ type: "champion", gen, uid });
 }
@@ -457,7 +481,7 @@ function owedTurns(save, agents, terminals) {
     const boss = bossOf(t, byAddress, paned);
     if (!boss) return [];
     const count = num(t.turn);
-    const known = save.turns[termKey(t)] ?? (t.created_ms > save.at ? 0 : count);
+    const known = save.turns[termKey(t)] ?? (t.created_ms > (save.since ?? save.at) ? 0 : count);
     return [{ t, count, known, owner: paned.get(boss), sub: boss !== t.address }];
   });
 }
@@ -492,10 +516,13 @@ export function sync(save, { agents, terminals, gone = [], took = {}, now }) {
 }
 
 // Pull requests merged since the game started, once each.
+// Only a fingerprint is kept: the names of your repositories aren't needed to tell them apart.
+const prKey = (id) => hash(id).toString(36) + hash(`${id}:2`).toString(36);
+
 export function addMerged(save, ids, now) {
   const events = [];
   const seen = new Set(save.prs.seen);
-  const fresh = [...new Set(ids)].filter((id) => !seen.has(id));
+  const fresh = [...new Set(ids.map(prKey))].filter((id) => !seen.has(id));
   save.prs = { seen: [...save.prs.seen, ...fresh].slice(-PRS_KEPT), at: now };
   save.stats.prs += fresh.length;
   if (fresh.length) events.push({ type: "merged", n: fresh.length });
