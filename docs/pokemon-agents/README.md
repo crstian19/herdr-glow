@@ -4,6 +4,8 @@ Every agent is a pixel-art Pokémon in a strip at the bottom of the window, and 
 it. The strip comes from Mathieu Croset's mod and Saif Harding's Pokémon agents plus (see
 [NOTICE.md](../../NOTICE.md)); the game and the PC are this repo's own.
 
+![Agents as Pokémon on the strip](strip.png)
+
 ## The strip
 
 - Working Pokémon walk, idle ones stroll and nap, and blocked ones call for you.
@@ -55,6 +57,8 @@ come out in a burst of stars.
 
 Open it with the PC button on the strip, or from the command palette.
 
+![Every Pokémon and its data](pc.png)
+
 | Tab | What it shows |
 |---|---|
 | PC | Every Pokémon with its data, ball and evolution line. Give one to another agent here |
@@ -67,9 +71,15 @@ Open it with the PC button on the strip, or from the command palette.
 Turning a generation off stops its new arrivals, eggs and evolutions. Its Pokémon, levels and
 medals are kept, and come back when you turn it on again.
 
+![The Pokédex](pokedex.png)
+
+![The medals of each region](medals.png)
+
+![Your stats](stats.png)
+
 ## What it does on your machine
 
-- **Downloads.** It ships no art. The first time each thing is needed, `curl` downloads it into
+- **Downloads.** The mod ships no art. The first time each thing is needed, `curl` downloads it into
   `~/.config/herdr-app/data/pokemon-agents/`: sprites and portraits from
   [PMDCollab's SpriteCollab](https://github.com/PMDCollab/SpriteCollab); icons, medals, balls, the
   egg and front sprites from [PokeAPI](https://github.com/PokeAPI/sprites); menu icons from Pokémon
