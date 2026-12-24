@@ -39,6 +39,11 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
     which generations you play with.
 
   [docs/pokemon-agents](docs/pokemon-agents/README.md) explains how it all works.
+
+  ![Agents as Pokémon on the strip](docs/pokemon-agents/strip.png)
+
+  ![The Pokémon PC](docs/pokemon-agents/pc.png)
+
 - **Tab names** (`glow-tabs`): Herdr's tab bar, but a tab Herdr named after its agent
   ("Codex", "omp") shows the agent's live title while it runs and keeps its last title once it
   ends (also after a restart), instead of the agent's name. With no title seen, the terminal's
@@ -146,7 +151,8 @@ mods (0.1.18). They don't receive Herdr's later updates to those mods.
 
 This project isn't affiliated with or endorsed by Charm. Crush and Charm are their trademarks.
 Pokémon and Pokémon names are trademarks of Nintendo, Creatures and Game Freak. This project isn't
-affiliated with or endorsed by them, and it ships none of their art.
+affiliated with or endorsed by them. The mod ships none of their art; it appears only in the
+screenshots that show what the mod looks like.
 [NOTICE.md](NOTICE.md) has the details.
 
 The original work in this repo is MIT ([LICENSE](LICENSE)). Third-party parts keep their own
