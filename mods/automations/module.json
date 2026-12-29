@@ -1,0 +1,66 @@
+{
+  "title": "Automations",
+  "description": "Runs a coding agent with a prompt in a folder on a schedule, by hand, or on an agent, file or git event.",
+  "default": "status",
+  "places": {
+    "status": {
+      "props": {
+        "part": "status"
+      },
+      "size": {
+        "px": 120
+      }
+    },
+    "side": {
+      "props": {
+        "part": "side"
+      },
+      "size": {
+        "px": 340
+      },
+      "min": 280,
+      "max": 900
+    },
+    "popup": {}
+  },
+  "keys": {
+    "ctrl-shift-j": {
+      "status": "mod.open:automations",
+      "side": "layout.toggle:{block}",
+      "popup": "mod.open:automations"
+    }
+  },
+  "needs": [
+    "hc"
+  ],
+  "optional": [
+    "bash",
+    "git",
+    "python3",
+    "node"
+  ],
+  "runs": [
+    "sh",
+    "bash",
+    "pwsh",
+    "tail",
+    "git",
+    "hc",
+    "the agent you choose",
+    "your check, pre and post scripts"
+  ],
+  "reads": [
+    "~/.config/herdr-app/data/automations.json",
+    "~/.config/herdr-app/data/automation-runs.json",
+    "~/.config/herdr-app/data/automation-runs",
+    "the folder of each automation (file and git triggers, scripts)",
+    "the terminal of a run"
+  ],
+  "writes": [
+    "~/.config/herdr-app/data/automations.json",
+    "~/.config/herdr-app/data/automation-runs.json",
+    "~/.config/herdr-app/data/automation-runs",
+    "whatever your scripts and agents write"
+  ],
+  "network": []
+}

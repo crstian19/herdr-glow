@@ -1,0 +1,21 @@
+{
+  "title": "Desktop notifications",
+  "description": "Sends Herdr's notifications to the desktop; a click goes to the agent. Without notify-send they stay in the window.",
+  "default": "toast",
+  "places": {
+    "toast": {}
+  },
+  "keys": {},
+  "needs": [],
+  "optional": [
+    "notify-send"
+  ],
+  "runs": [
+    "notify-send",
+    "sh",
+    "herdr-app"
+  ],
+  "reads": [],
+  "writes": [],
+  "network": []
+}

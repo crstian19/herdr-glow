@@ -1,0 +1,32 @@
+{
+  "title": "Glow logo and header",
+  "description": "The herdr wordmark, or a one-line header with the space, branch, agent count and who needs you.",
+  "default": "top",
+  "places": {
+    "top": {
+      "props": {
+        "role": "header"
+      },
+      "size": {
+        "px": 30
+      },
+      "window_drag": true
+    },
+    "left": {
+      "props": {
+        "role": "logo"
+      },
+      "size": {
+        "px": 112
+      },
+      "window_drag": true
+    }
+  },
+  "keys": {},
+  "needs": [],
+  "optional": [],
+  "runs": [],
+  "reads": [],
+  "writes": [],
+  "network": []
+}

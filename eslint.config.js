@@ -6,7 +6,7 @@ const MOD = 'mods/usage-limits';
 const ENTRY = `${MOD}/main.js`;
 const SOURCES = ['**/*.js', '**/*.mjs'];
 const TESTS = ['test/**', '**/test/**'];
-const NODE = ['tools/**', 'eslint.config.js', ...TESTS];
+const NODE = ['tools/**', 'bin/**', 'eslint.config.js', ...TESTS];
 const HOST = ['herdr', 'gpui-kit', 'gpui-base'];
 const MAX_VIEW_METHODS = 12;
 const MAIN_FROM_A_FOLDER = '../main.js';
@@ -27,7 +27,7 @@ const layer = (patterns, message) => ({
 });
 
 export default [
-  { ignores: ['node_modules/**', '**/fixtures/**', '**/*.d.ts', 'docs/**', 'test/insights/**', 'test/pokemon-agents/**', 'test/glow-tabs/**', 'test/glow-agents/**', 'mods/*/**', '!mods/usage-limits/**', '!mods/glow-notify/**'] },
+  { ignores: ['node_modules/**', '**/fixtures/**', '**/*.d.ts', 'docs/**', 'test/insights/**', 'test/pokemon-agents/**', 'test/glow-tabs/**', 'test/glow-agents/**', 'test/glow-switcher/**', 'test/keys/**', 'mods/*/**', '!mods/usage-limits/**', '!mods/glow-notify/**'] },
   { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'error' } },
   { files: SOURCES, ...js.configs.recommended },
   {

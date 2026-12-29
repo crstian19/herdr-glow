@@ -1,0 +1,6 @@
+{
+  "id": "root", "type": "column", "theme": "win98", "children": [
+    { "id": "screen", "type": "row", "floating": [ { "id": "clippy", "content": { "mod": "win98" }, "edge": "left" } ], "children": [
+      { "id": "desktop", "type": "block", "size": { "px": 120 }, "content": { "mod": "win98", "props": { "role": "desktop" } } },
+      { "id": "main", "type": "block", "content": { "tab": "active" } } ] },
+    { "id": "taskbar", "type": "block", "size": { "px": 40 }, "content": { "mod": "win98", "props": { "role": "taskbar" } } } ] }

@@ -1,0 +1,12 @@
+{
+  "id": "root", "type": "row", "toast": "company-toast", "children": [
+    { "id": "sidebar", "type": "column", "children": [
+      { "id": "agents", "type": "block", "content": { "mod": "company-agents" } } ] },
+    { "id": "work", "type": "column", "children": [
+      { "id": "tabs", "type": "block", "size": { "px": 42 }, "content": { "mod": "company-tabs" } },
+      { "id": "work-body", "type": "row", "children": [
+        { "id": "main", "type": "block", "content": { "tab": "active" } },
+        { "id": "panel", "type": "column", "children": [
+          { "id": "panel-body", "type": "stack", "active": "files", "children": [
+            { "id": "files", "type": "block", "content": { "mod": "files" } } ] } ] } ] },
+      { "id": "status", "type": "block", "size": { "px": 28 }, "content": { "mod": "company-status" } } ] } ] }

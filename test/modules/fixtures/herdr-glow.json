@@ -1,0 +1,15 @@
+{
+  "id": "root", "type": "row", "toast": "glow-notify", "theme": "herdr-glow", "children": [
+    { "id": "sidebar", "type": "column", "size": { "px": 268 }, "children": [
+      { "id": "sidebar-lists", "type": "column", "children": [
+        { "id": "spaces", "type": "block", "content": { "mod": "spaces" } },
+        { "id": "agents", "type": "block", "size": { "weight": 1 }, "content": { "mod": "glow-agents" } } ] },
+      { "id": "sidebar-footer", "type": "block", "size": { "px": 69 }, "content": { "mod": "workspace-chrome" } } ] },
+    { "id": "work", "type": "column", "children": [
+      { "id": "tabs", "type": "row", "size": { "px": 42 }, "children": [
+        { "id": "tab-bar", "type": "block", "content": { "mod": "glow-tabs" } } ] },
+      { "id": "work-body", "type": "row", "children": [
+        { "id": "main", "type": "block", "content": { "tab": "active", "pane": { "header": { "content": { "mod": "glow-pane" } } } } },
+        { "id": "panel", "type": "column", "hidden": true, "size": { "px": 368 }, "children": [] } ] },
+      { "id": "status-row", "type": "row", "size": { "px": 28 }, "children": [
+        { "id": "status", "type": "block", "size": { "px": 220 }, "content": { "mod": "glow-status", "props": { "role": "items", "block": "status" } } } ] } ] } ] }

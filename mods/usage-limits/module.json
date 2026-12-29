@@ -1,0 +1,59 @@
+{
+  "title": "Usage limits",
+  "description": "Claude Code, Codex, Antigravity, OpenCode, Pi and NaN limits in the status row. The CLIs it runs call their own services.",
+  "default": "status",
+  "places": {
+    "status": {
+      "props": {},
+      "size": {
+        "weight": 1
+      },
+      "min": 130
+    }
+  },
+  "keys": {},
+  "needs": [
+    "sh"
+  ],
+  "optional": [
+    "claude",
+    "codex",
+    "agy",
+    "curl",
+    "sqlite3",
+    "python3",
+    "hc",
+    "lsof",
+    "ps",
+    "opencode"
+  ],
+  "runs": [
+    "sh",
+    "claude",
+    "codex",
+    "agy",
+    "curl",
+    "sqlite3",
+    "python3",
+    "hc",
+    "lsof",
+    "ps",
+    "opencode",
+    "git"
+  ],
+  "reads": [
+    "~/.claude",
+    "~/.codex",
+    "~/.local/share/opencode",
+    "~/.config/opencode/auth.json",
+    "~/.pi/agent",
+    "~/.omp/agent/models.yml"
+  ],
+  "writes": [
+    "a temporary folder, deleted afterwards"
+  ],
+  "network": [
+    "opencode.ai",
+    "api.nan.builders"
+  ]
+}

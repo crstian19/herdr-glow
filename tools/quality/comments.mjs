@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Linter } from 'eslint';
-import { codeFiles, ROOT } from './files.mjs';
+import { codeFiles, keepsComments, ROOT } from './files.mjs';
 import { shellComments } from './shell-comments.mjs';
 
 export function jsComments(text) {
@@ -50,7 +50,7 @@ export function commentsIn(lang, text) {
 }
 
 export function allComments(root = ROOT) {
-  return codeFiles(root).flatMap(({ path, lang }) => {
+  return codeFiles(root).filter(({ path }) => !keepsComments(path)).flatMap(({ path, lang }) => {
     const text = readFileSync(join(root, path), 'utf8');
     try {
       return commentsIn(lang, text).map((comment) => `${path}:${comment.line} ${comment.text.trim().slice(0, 80)}`);

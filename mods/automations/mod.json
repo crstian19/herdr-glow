@@ -1,0 +1,20 @@
+{
+  "place": "none",
+  "title": "Automations",
+  "overlay": {
+    "kind": "dialog",
+    "width": 860,
+    "height": 680
+  },
+  "palette": [
+    {
+      "title": "Automations",
+      "command": "mod.open",
+      "args": {
+        "name": "automations"
+      },
+      "group": "Automations",
+      "words": "schedule cron triggers agents workflows"
+    }
+  ]
+}

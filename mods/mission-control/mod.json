@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "Mission control",
+  "focusable": true,
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 520, "height": 560 },
+  "palette": [{ "title": "Mission control", "command": "mod.open", "args": { "name": "mission-control" }, "words": "goal tasks pull requests agent panel" }]
+}

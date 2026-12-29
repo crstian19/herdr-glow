@@ -1,0 +1,17 @@
+{
+  "layout:herdr-glow": {
+    "f1": "app.help",
+    "ctrl-shift-a": "mod.open:glow-switcher",
+    "alt-shift-down": "glow-tabs.next-waiting",
+    "ctrl-shift-r": "glow-tabs.new",
+    "ctrl-shift-s": "glow-tabs.files",
+    "ctrl-shift-d": "glow-tabs.changes",
+    "ctrl-shift-i": "insights.open",
+    "alt-shift-left": { "command": "tab.move", "args": { "by": -1 } },
+    "alt-shift-right": { "command": "tab.move", "args": { "by": 1 } },
+    "ctrl-shift-left": "pane.resize:left",
+    "ctrl-shift-down": "pane.resize:down",
+    "ctrl-shift-up": "pane.resize:up",
+    "ctrl-shift-right": "pane.resize:right"
+  }
+}

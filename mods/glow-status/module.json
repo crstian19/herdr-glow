@@ -1,0 +1,22 @@
+{
+  "title": "Glow status items",
+  "description": "Machine, branch, number of agents and who needs you, sized to their text. With props.role \"hint\", the palette key.",
+  "default": "status",
+  "places": {
+    "status": {
+      "props": {
+        "role": "items"
+      },
+      "size": {
+        "px": 220
+      }
+    }
+  },
+  "keys": {},
+  "needs": [],
+  "optional": [],
+  "runs": [],
+  "reads": [],
+  "writes": [],
+  "network": []
+}

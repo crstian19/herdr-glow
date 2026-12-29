@@ -740,8 +740,18 @@ export default class Insights extends View {
     this.toolbarMode = props()?.mode === "toolbar";
     this.closed = false;
     // The toolbar is a button, not a dashboard copy: no runtime read, collector,
-    // command loop, timer or editor state belongs to it.
-    if (this.toolbarMode) return;
+    // timer or editor state belongs to it. It only answers the key that opens the dashboard.
+    if (this.toolbarMode) {
+      this.commandTask = cx.spawn(async (commandCx) => {
+        for (;;) {
+          let command;
+          try { command = await nextCommand(); } catch { return; }
+          commandCx.notify(); // Ends the loop of a copy a reload replaced, before it acts.
+          if (String(command).replace(/^insights\./, "") === "open") showInsights();
+        }
+      });
+      return;
+    }
 
     this.snapshot = null;
     this.loading = false;
@@ -850,7 +860,10 @@ export default class Insights extends View {
 
   close() {
     this.closed = true;
-    if (this.toolbarMode) return;
+    if (this.toolbarMode) {
+      try { this.commandTask?.cancel(); } catch { /* already gone */ }
+      return;
+    }
     this.cancelDashboardWork();
     this.activityGeneration = (this.activityGeneration ?? 0) + 1;
     try { this.activityTask?.cancel(); } catch { /* already gone */ }

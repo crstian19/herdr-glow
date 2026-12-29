@@ -1,0 +1,4 @@
+{
+  "id": "root", "type": "column", "theme": "graphite", "gap": 8, "children": [
+    { "id": "tabs", "type": "block", "size": { "px": 38 }, "content": { "mod": "terminals-bar" } },
+    { "id": "main", "type": "block", "content": { "tab": "active", "pane": { "radius": 12 } } } ] }

@@ -1,0 +1,17 @@
+{
+  "title": "Go to an agent",
+  "description": "A popup list of every open agent, the ones that need you first. Press 1-9 or type to filter.",
+  "default": "popup",
+  "places": {
+    "popup": {}
+  },
+  "keys": {
+    "ctrl-shift-a": "mod.open:glow-switcher"
+  },
+  "needs": [],
+  "optional": [],
+  "runs": [],
+  "reads": [],
+  "writes": [],
+  "network": []
+}
