@@ -1,0 +1,40 @@
+{
+  "title": "Mission control",
+  "description": "Goal, needs, tasks, sub-agents and pull requests of the agent you are in.",
+  "default": "side",
+  "places": {
+    "side": { "props": {}, "size": { "px": 300 }, "min": 220, "max": 520 },
+    "left": { "props": {}, "size": { "weight": 1 }, "min": 160 },
+    "bottom": { "props": { "part": "strip" }, "size": { "px": 180 }, "min": 110 },
+    "status": { "props": { "part": "status" }, "size": { "px": 170 } },
+    "popup": {}
+  },
+  "keys": {
+    "ctrl-shift-g": {
+      "side": "layout.toggle:{block}",
+      "left": "layout.toggle:{block}",
+      "bottom": "layout.toggle:{block}",
+      "status": "mod.open:mission-control",
+      "popup": "mod.open:mission-control"
+    }
+  },
+  "needs": ["node"],
+  "optional": [],
+  "runs": ["node", "hc", "ps", "cat", "xdg-open", "open"],
+  "reads": [
+    "~/.claude/projects",
+    "~/.codex/sessions",
+    "~/.pi/agent/sessions",
+    "~/.omp/agent/sessions",
+    "~/.gemini/antigravity-cli",
+    "~/.gemini/tmp",
+    "~/.gemini/projects.json",
+    "~/.kimi/sessions",
+    "~/.local/share/opencode/opencode.db",
+    ".crush/crush.db in the agent's project folder",
+    "~/.local/state/pi-crstian/mission",
+    "/proc of the agent's process"
+  ],
+  "writes": ["~/.local/state/pi-crstian/mission/agents"],
+  "network": []
+}
