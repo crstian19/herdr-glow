@@ -7,6 +7,14 @@ export const NO_NODE = "Node.js is needed here to read this agent.";
 /** A rejection means the program could not start, unless it says it ran out of time. */
 const timedOut = (error) => /tim(?:ed?)[ -]?out/i.test(String(error?.message ?? error));
 
+const printed = (stdout) => {
+  try {
+    const { problem } = JSON.parse(stdout);
+    if (typeof problem === "string") return { raw: "", problem };
+  } catch {}
+  return { raw: stdout };
+};
+
 async function here(exec, script, id) {
   let result;
   try {
@@ -15,7 +23,7 @@ async function here(exec, script, id) {
     return timedOut(error) ? null : { raw: "", problem: NO_NODE };
   }
   if (result.code === 127) return { raw: "", problem: NO_NODE };
-  return result.code === 0 ? { raw: result.stdout } : null;
+  return result.code === 0 ? printed(result.stdout) : null;
 }
 
 /** The reader goes along as an argument; without Node there, only pi's own file can be read. */
@@ -23,7 +31,7 @@ async function there(exec, source, { machine, id, path }) {
   const options = { on: machine, timeout: TIMEOUT_MS };
   try {
     const result = await exec("node", ["--input-type=module", "-e", await source(), id], options);
-    if (result.code === 0) return { raw: result.stdout };
+    if (result.code === 0) return printed(result.stdout);
   } catch {
     // No node, or no machine: `cat` tells which.
   }

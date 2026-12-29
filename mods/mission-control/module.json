@@ -20,9 +20,10 @@
   },
   "needs": ["node"],
   "optional": [],
-  "runs": ["node", "hc", "ps", "cat", "xdg-open", "open"],
+  "runs": ["node", "hc", "ps", "lsof", "cat", "xdg-open", "open"],
   "reads": [
     "~/.claude/projects",
+    "~/.claude/sessions",
     "~/.codex/sessions",
     "~/.pi/agent/sessions",
     "~/.omp/agent/sessions",
@@ -33,7 +34,7 @@
     "~/.local/share/opencode/opencode.db",
     ".crush/crush.db in the agent's project folder",
     "~/.local/state/pi-crstian/mission",
-    "/proc of the agent's process"
+    "the process list and /proc"
   ],
   "writes": ["~/.local/state/pi-crstian/mission/agents"],
   "network": []

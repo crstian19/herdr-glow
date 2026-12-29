@@ -6,7 +6,7 @@ import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { readCrush, readOpencode } from "./databases.mjs";
-import { crushDatabase, identify, readJson, transcript } from "./locate.mjs";
+import { anotherRuns, crushDatabase, identify, openFiles, readJson, registeredSession, transcript } from "./locate.mjs";
 import { STATE_VERSION } from "./mission.mjs";
 import { missionDir, missionFile, prune, writeState } from "./store.mjs";
 import { args, emptyTrack, isRecord, record, string } from "./track.mjs";
@@ -126,6 +126,15 @@ function extensionState(place, terminal, home, since) {
   return isThis && state.status !== "ended" && Number(state.updatedAt) >= since ? state : undefined;
 }
 
+const sharedFolder = (agent) => ({ problem: `Another ${agent} runs in this folder, so this session can't be told apart.` });
+
+/** What the running process registered beats its command line, which may name an older session. */
+function currentPlace(place, home, since) {
+  if (place.agent !== "claude" || (place.session && !place.fromArgs)) return place;
+  const session = registeredSession(home, place.pid, since);
+  return session ? { ...place, session, fromArgs: false } : place;
+}
+
 async function readDatabase(info, place, home, since) {
   const file = place.agent === "crush" ? crushDatabase(place.cwd) : undefined;
   let track;
@@ -134,18 +143,22 @@ async function readDatabase(info, place, home, since) {
   return track && present(info, place, track, since, track.updatedAt);
 }
 
-export async function read(terminal, info, home, { startOf = startOfProcess } = {}) {
+export async function read(terminal, info, home, { startOf = startOfProcess, others = anotherRuns } = {}) {
   const cacheFile = missionFile(terminal, join(missionDir(home), "agents"));
-  const place = identify(info);
-  if (!cacheFile || !place) return undefined;
-  const since = startOf(place.pid);
+  const named = identify(info);
+  if (!cacheFile || !named) return undefined;
+  const since = startOf(named.pid);
+  const place = currentPlace(named, home, since);
   // With no session id, any session of the folder would be a guess unless we know when the agent started.
   if (!place.session && !since) return undefined;
   const own = extensionState(place, terminal, home, since);
-  if (place.agent === "opencode" || place.agent === "crush") return readDatabase(info, place, home, since);
-  const source = transcript(place, home, since);
+  if (place.agent === "opencode" || place.agent === "crush") {
+    if (!place.session && others(place.agent, place.cwd, place.pid)) return sharedFolder(place.agent);
+    return readDatabase(info, place, home, since);
+  }
+  const source = transcript(place, home, since, openFiles, others);
   const found = source && present(info, place, readTranscript(place, source, cacheFile), since, statSync(source).mtimeMs);
-  if (!own) return found || undefined;
+  if (!own) return found || (source === null ? sharedFolder(place.agent) : undefined);
   return { agent: "pi", latest: found?.latest, helpers: found?.helpers, ...own };
 }
 

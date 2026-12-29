@@ -36,12 +36,14 @@ A pull request is listed when the agent's own shell ran `gh pr create` or `glab 
 
 ## Limits
 
-- Which session belongs to a terminal comes from the labels Herdr keeps, or the agent's
-  command line. With neither, it is the one written since the agent started. Two such agents in
-  one folder can show each other's session (Codex is told apart by the file it holds open, on
-  Linux).
-- An agent started with `--resume` that later opens a new session, with no label, keeps showing
-  the resumed one.
+- Which session belongs to a terminal comes from the labels Herdr keeps, what Claude Code
+  registers for its process (`~/.claude/sessions`), the agent's command line, or the file its
+  process holds open (Codex, on Linux). With none of these it is the one written since the
+  agent started, but only when no other agent of the same kind runs in that folder. Else the
+  panel says so and shows nothing.
+- An agent other than Claude Code started with `--resume` that later opens a new session, with
+  no label, keeps showing the resumed one.
+- A second agent that has already exited can still have left the newest file in the folder.
 - On another machine (`box/t7`) the reader is sent along with each read and needs Node and `hc`
   there. Without Node, only pi's extension state can be shown.
 - Gemini CLI and Kimi were written from their formats and invented examples, not checked
@@ -49,8 +51,9 @@ A pull request is listed when the agent's own shell ran `gh pr create` or `glab 
 
 ## Privacy
 
-It reads files on your machine and sends nothing anywhere. It reads the agents' session folders
-(`~/.claude/projects`, `~/.codex/sessions`, `~/.pi/agent/sessions`, `~/.omp/agent/sessions`,
+It reads files on your machine and sends nothing anywhere. To tell agents in one folder apart it
+also reads the process list (`ps`, and `lsof` on macOS). It reads the agents' session folders
+(`~/.claude/projects`, `~/.claude/sessions`, `~/.codex/sessions`, `~/.pi/agent/sessions`, `~/.omp/agent/sessions`,
 `~/.gemini`, `~/.kimi/sessions`, OpenCode's database and a project's `.crush/crush.db`). Its only
 files are caches in `~/.local/state/pi-crstian/mission/agents`, readable by you alone, which hold
 the goal, last request and tasks. Those not touched for 30 days are removed. On another machine

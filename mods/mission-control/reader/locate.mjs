@@ -1,7 +1,8 @@
 // Which agent a herdr terminal runs and where that agent keeps the session. Nothing is
 // installed in the agents: it is worked out from the terminal, its process and their files.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, statSync } from "node:fs";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { args, record, records, string } from "./track.mjs";
 
@@ -38,8 +39,9 @@ function resumedBy(agent, argv) {
 }
 
 /**
- * @typedef {{ agent: string, session?: string, cwd: string, pid?: number }} Place
- * `session` is an id or a file, when the terminal says which one. No `pid`: the agent has ended.
+ * @typedef {{ agent: string, session?: string, fromArgs?: boolean, cwd: string, pid?: number }} Place
+ * `session` is an id or a file, when the terminal says which one; `fromArgs` when only the
+ * command line did, which a later /clear leaves behind. No `pid`: the agent has ended.
  */
 
 /** Reads what `hc get` says about a terminal. @returns {Place | undefined} */
@@ -57,8 +59,12 @@ export function identify(info) {
   if (running) place.pid = Number(foreground.pid) || undefined;
   // The label follows the agent when it changes session; its arguments do not. A label left
   // by another agent says nothing about this one.
-  const session = (labelled === agent && string(labels["focus-resume.session"])) || (running ? resumedBy(agent, argv) : undefined);
-  if (session && !session.startsWith("-")) place.session = session;
+  const label = labelled === agent ? string(labels["focus-resume.session"]) : "";
+  const session = label || (running ? resumedBy(agent, argv) : undefined);
+  if (session && !session.startsWith("-")) {
+    place.session = session;
+    if (!label) place.fromArgs = true;
+  }
   return place;
 }
 
@@ -92,20 +98,87 @@ export function openFiles(pid, proc = "/proc", depth = 2) {
   return [...fds, ...children.split(" ").filter(Boolean).flatMap((child) => openFiles(child, proc, depth - 1))];
 }
 
+const listProcesses = () => {
+  try {
+    const text = execFileSync("ps", ["-A", "-o", "pid=,ppid=,args="], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+    return text.split("\n").flatMap((line) => {
+      const match = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
+      return match ? [{ pid: Number(match[1]), ppid: Number(match[2]), args: match[3] }] : [];
+    });
+  } catch {
+    return [];
+  }
+};
+
+const folderOfProcess = (pid) => {
+  try {
+    if (existsSync("/proc/self/cwd")) return readlinkSync(`/proc/${pid}/cwd`);
+    const text = execFileSync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"], { encoding: "utf8" });
+    return /^n(.*)$/m.exec(text)?.[1];
+  } catch {
+    return undefined;
+  }
+};
+
+function agentOfCommand(command) {
+  const [program = "", ...rest] = command.trim().split(/\s+/);
+  if (rest[0] === "mcp") return undefined;
+  return agentOf(program) ?? (/^(?:node|bun)/.test(basename(program)) ? agentOf(rest.find((word) => !word.startsWith("-"))) : undefined);
+}
+
+/** A process, what started it and what it started: one agent can be several of them. */
+function familyOf(pid, processes) {
+  const parents = new Map(processes.map((entry) => [entry.pid, entry.ppid]));
+  const family = new Set();
+  for (let up = pid; up > 1 && !family.has(up); up = parents.get(up)) family.add(up);
+  const down = [pid];
+  while (down.length) {
+    const parent = down.pop();
+    for (const entry of processes) {
+      if (entry.ppid !== parent || entry.pid === parent) continue;
+      family.add(entry.pid);
+      down.push(entry.pid);
+    }
+  }
+  return family;
+}
+
+/** Whether an agent of the same kind, other than the one with this pid, is running in the folder. */
+export function anotherRuns(agent, cwd, pid, { list = listProcesses, folderOf = folderOfProcess } = {}) {
+  let folder = cwd;
+  try {
+    folder = realpathSync(cwd);
+  } catch {}
+  const processes = list();
+  const own = pid ? familyOf(pid, processes) : new Set();
+  return processes.some((entry) => !own.has(entry.pid) && agentOfCommand(entry.args) === agent && folderOf(entry.pid) === folder);
+}
+
+/** The session Claude Code registers for its running process; it follows /clear and /resume. */
+export function registeredSession(home, pid, since) {
+  if (!pid) return undefined;
+  const entry = readJson(join(home, ".claude/sessions", `${pid}.json`));
+  const isThisRun = entry.pid === pid && Number(entry.startedAt) >= since;
+  return isThisRun && isId(string(entry.sessionId)) ? entry.sessionId : undefined;
+}
+
 /**
- * The session of an agent that did not say which: written since it started. With several in
- * one folder, the one its process holds open, else one created after it started, else the
- * one written last.
+ * The session of an agent that did not say which: the one its process holds open. Else, alone
+ * in its folder, one written since it started: one created since then, else the one written
+ * last. With another agent there, nothing tells their files apart: null.
  */
-function pickSession(files, since, pid, held) {
+function pickSession(files, since, { agent, cwd, pid }, held, others) {
   const live = files.flatMap((file) => {
     const info = statOf(file);
     return info && info.mtimeMs >= since ? [{ file, at: info.mtimeMs, born: info.birthtimeMs }] : [];
   });
+  if (!live.length) return others(agent, cwd, pid) ? null : undefined;
   live.sort((a, b) => b.at - a.at);
-  if (live.length < 2) return live[0]?.file;
   const open = new Set(held(pid));
-  return (live.find(({ file }) => open.has(file)) ?? live.find(({ born }) => born >= since) ?? live[0]).file;
+  const holds = live.find(({ file }) => open.has(file));
+  if (holds) return holds.file;
+  if (others(agent, cwd, pid)) return null;
+  return (live.find(({ born }) => born >= since) ?? live[0]).file;
 }
 
 /** The start of a file, enough for Codex's folder and not its long instructions. */
@@ -193,13 +266,14 @@ const FILES = {
 };
 
 /** The transcript of a session, for the agents that keep one file per session. */
-export function transcript({ agent, session, cwd, pid }, home, since, held = openFiles) {
+export function transcript(place, home, since, held = openFiles, others = anotherRuns) {
+  const { agent, session, cwd } = place;
   if (!Object.hasOwn(ROOTS, agent)) return undefined;
   const base = join(home, ROOTS[agent]);
   if (session && isAbsolute(session)) return inside(base, session) && session.endsWith(".jsonl") && existsSync(session) ? session : undefined;
   if (session && !isId(session)) return undefined;
   const files = FILES[agent](base, cwd, session, since);
-  return session ? files.find((file) => existsSync(file)) : pickSession(files, since, pid, held);
+  return session ? files.find((file) => existsSync(file)) : pickSession(files, since, place, held, others);
 }
 
 /** The database of the project a Crush session runs in: the closest folder up that has one. */

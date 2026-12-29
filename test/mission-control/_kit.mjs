@@ -32,7 +32,7 @@ export const hcInfo = (agent, { argv = [agent], labels = {}, state = "working", 
   cwd,
 });
 
-export const readIn = (home, info, terminal = "t7", since = START - 1000) => read(terminal, info, home, { startOf: (pid) => (pid ? since : 0) });
+export const readIn = (home, info, terminal = "t7", since = START - 1000) => read(terminal, info, home, { startOf: (pid) => (pid ? since : 0), others: () => false });
 
 const claudeText = (minute, content, extra) => ({ type: "user", timestamp: iso(minute), message: { role: "user", content }, ...extra });
 export const claudeCall = (minute, id, name, input) => ({ type: "assistant", timestamp: iso(minute), message: { role: "assistant", content: [{ type: "tool_use", id, name, input }] } });
