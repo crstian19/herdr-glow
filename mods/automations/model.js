@@ -51,6 +51,30 @@ export function blank() {
 
 export const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
 
+const hasId = (a) => typeof a?.id === "string" && a.id !== "";
+
+function hash(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+/**
+ * Gives an id to each automation written by hand without one. It comes from the name (else the
+ * whole entry), so every copy reads the same id before it is in the file.
+ */
+export function withIds(list) {
+  const used = new Set(list.filter(hasId).map((a) => a.id));
+  return list.map((a) => {
+    if (!isObj(a) || hasId(a)) return a;
+    const base = `a-${hash(String(a.name || JSON.stringify(a)))}`;
+    let id = base;
+    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    return { ...a, id };
+  });
+}
+
 /** Fills the missing fields of an automation from blank(), deep for the known objects. */
 export function normalize(a) {
   const b = blank();
@@ -59,7 +83,7 @@ export function normalize(a) {
   return {
     ...b,
     ...a,
-    id: typeof a.id === "string" && a.id ? a.id : b.id,
+    id: hasId(a) ? a.id : b.id,
     trigger: {
       ...b.trigger,
       ...t,

@@ -44,27 +44,43 @@ export function parseCron(expr) {
   return { min: sets[0], hour: sets[1], dom: sets[2], mon: sets[3], dow: sets[4], domAny: parts[2] === "*", dowAny: parts[4] === "*" };
 }
 
-function matches(c, d) {
-  if (!c.min.has(d.getMinutes()) || !c.hour.has(d.getHours()) || !c.mon.has(d.getMonth() + 1)) return false;
-  const dom = c.dom.has(d.getDate());
-  const dow = c.dow.has(d.getDay());
+// A wall-clock time is kept as a UTC date, so that no time zone rule moves it.
+const wall = (d) => new Date(d.getTime() - d.getTimezoneOffset() * MINUTE);
+
+function matches(c, w) {
+  if (!c.min.has(w.getUTCMinutes()) || !c.hour.has(w.getUTCHours()) || !c.mon.has(w.getUTCMonth() + 1)) return false;
+  const dom = c.dom.has(w.getUTCDate());
+  const dow = c.dow.has(w.getUTCDay());
   if (c.domAny && c.dowAny) return true;
   if (c.domAny) return dow;
   if (c.dowAny) return dom;
   return dom || dow;
 }
 
-/** The first time after `afterMs` (exclusive) that the cron matches, within 1 year, or null. */
+// The clock went back: this wall-clock time already happened once.
+const repeated = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()).getTime() < d.getTime();
+
+// The clock went forward just before `d`: does one of the times that never existed match?
+function skippedMatch(c, d) {
+  const gap = new Date(d.getTime() - MINUTE).getTimezoneOffset() - d.getTimezoneOffset();
+  for (let k = 1; k <= gap; k++) if (matches(c, new Date(wall(d).getTime() - k * MINUTE))) return true;
+  return false;
+}
+
+/**
+ * The first time after `afterMs` (exclusive) that the cron matches, within 1 year, or null.
+ * Across a clock change each wall-clock time counts once: a repeated one the first time, the
+ * skipped ones together at the moment the clock jumps.
+ */
 function cronNext(c, afterMs) {
-  const d = new Date(afterMs);
-  d.setSeconds(0, 0);
-  d.setMinutes(d.getMinutes() + 1);
+  const d = new Date((Math.floor(afterMs / MINUTE) + 1) * MINUTE);
   const end = afterMs + 366 * 24 * 60 * MINUTE;
   while (d.getTime() <= end) {
+    if (skippedMatch(c, d)) return d.getTime();
     if (!c.mon.has(d.getMonth() + 1)) { d.setMonth(d.getMonth() + 1, 1); d.setHours(0, 0, 0, 0); continue; }
-    if (!c.hour.has(d.getHours())) { d.setHours(d.getHours() + 1, 0, 0, 0); continue; }
-    if (matches(c, d)) return d.getTime();
-    d.setMinutes(d.getMinutes() + 1);
+    if (!c.hour.has(d.getHours())) { d.setTime(d.getTime() + (60 - d.getMinutes()) * MINUTE); continue; }
+    if (matches(c, wall(d)) && !repeated(d)) return d.getTime();
+    d.setTime(d.getTime() + MINUTE);
   }
   return null;
 }

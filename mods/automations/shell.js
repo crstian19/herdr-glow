@@ -75,11 +75,17 @@ export async function startHeadless({ dir, env, folder, key, command, args, prom
   return address;
 }
 
-/** The state of a core terminal: { state, exit_code, status, turn } or null. */
+const NOT_FOUND = 3;
+
+/**
+ * The state of a core terminal: { state, exit_code, status, turn }, { state: "gone" } when
+ * there is no such terminal, or null when hc could not say.
+ */
 export async function terminalInfo(address) {
-  const r = await hc(["get", address, "--json"]);
-  if (r.code !== 0) return null;
   try {
+    const r = await hc(["get", address, "--json"]);
+    if (r.code === NOT_FOUND) return { state: "gone" };
+    if (r.code !== 0) return null;
     const j = JSON.parse(r.stdout);
     return j?.terminal ?? j;
   } catch {

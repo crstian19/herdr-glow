@@ -10,7 +10,7 @@
 
 import { appHome, readTextFile, writeTextFile, shared, setShared } from "herdr";
 import * as fs from "fs/promises";
-import { isObj, normalize } from "./model.js";
+import { isObj, normalize, withIds } from "./model.js";
 
 export { blank, looksLikeFile, newId, normalize } from "./model.js";
 
@@ -49,7 +49,19 @@ export async function loadDefs() {
   let json;
   try { json = JSON.parse(text); } catch (e) { return { list: null, text, error: `automations.json: ${e?.message ?? e}` }; }
   const raw = Array.isArray(json?.automations) ? json.automations : [];
-  return { list: raw.map(normalize), text };
+  const named = withIds(raw);
+  return { list: named.map(normalize), text: named.some((a, i) => a !== raw[i]) ? await saveIds(json, named, text) : text };
+}
+
+// Writes the new ids into the file, so that a later edit of an entry keeps its history.
+async function saveIds(json, automations, was) {
+  const text = `${JSON.stringify({ ...json, automations }, null, 2)}\n`;
+  try {
+    await writeTextFile(defsPath(), text, was);
+    return text;
+  } catch {
+    return was;
+  }
 }
 
 /** Changes the definitions with `change(list) => list`, on the newest file. Returns the new list. */

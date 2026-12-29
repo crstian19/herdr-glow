@@ -47,7 +47,17 @@ Installing starts nothing: there are no automations until you write one, and a n
 - Quoting: `{prompt}` in a custom command stays one argument even inside your own quotes;
   `{prompt_file}` and `{run_dir}` stay literal; a chosen script file is never run as shell text;
   a prompt that starts with `-` cannot be read as a flag; a run id cannot point outside the runs
-  folder.
+  folder. This also holds inside `$( )` and backticks.
+- A chosen script file with a bare name runs from the folder (`./name`), not from `PATH`.
+- Clock changes: each wall-clock time of a daily, weekdays or cron schedule runs once. A repeated
+  one runs the first time; the skipped ones run once, when the clock jumps. An interval counts
+  real time.
+- Interactive runs adopt only a new terminal with the run's folder, agent, arguments and prompt and
+  no parent. If none or more than one fits, the run fails and no terminal is touched. A tab you
+  added panes to is not closed: only the agent's terminal ends.
+- A run goes on waiting while `hc` cannot answer; its timeout still applies.
+- A queued trigger survives a restart of the runner.
+- An automation written by hand without an `id` gets one, written into the file.
 
 ## Data
 

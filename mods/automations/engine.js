@@ -11,6 +11,7 @@ import * as Sh from "./shell.js";
 import { dueRun } from "./schedule.js";
 import { agentStart } from "./agent.js";
 import { freshRequests } from "./requests.js";
+import { launched } from "./launch.js";
 
 const { KEY } = S;
 const SEC = 1000;
@@ -22,6 +23,7 @@ const QUIET_MS = 10 * SEC; // files/git: ignore changes this long after a run of
 const START_MS = 2 * MIN; // interactive: an agent that does not start working in this time failed
 const OUT_MAX = 2000; // characters of a script output in the history index
 const RESULT_MAX = 8 * 1024;
+const ENDED = ["finished", "gone"];
 
 // Windows gives watched paths with the \\?\ prefix.
 const plain = (p) => String(p ?? "").replace(/\\/g, "/").replace(/^\/\/\?\//, "");
@@ -59,6 +61,7 @@ export class Engine {
     this.local = new Map(); // runId -> in-memory run detail (vars, record)
     this.busy = new Set(); // runIds with a step in progress (do not poll them twice)
     this.ready = false;
+    this.launching = Promise.resolve(); // interactive starts, one at a time
   }
 
   // ---- shared state --------------------------------------------------------------------
@@ -122,6 +125,7 @@ export class Engine {
     this.ensureWatchers(cx);
     if (now - this.gitAt >= GIT_EVERY) { this.gitAt = now; this.pollGit(cx); }
     for (const r of this.running()) if (r.phase === "agent" && !this.busy.has(r.runId)) this.pollAgent(cx, r);
+    for (const id of Object.keys(S.getShared(KEY.queue, {}))) this.drainQueue(cx, id);
     this.lastCheck = now;
   }
 
@@ -342,17 +346,11 @@ export class Engine {
     const deadline = Date.now() + Math.max(1, Number(a.timeout) || 60) * MIN;
     if (a.mode === "interactive") {
       if (!agent) return this.end(cx, runId, "failed", `The agent "${a.agent}" is not in the list of agents.`);
-      const argv = [...agent.run, ...Sh.splitArgs(a.args)];
-      const before = new Set(terminals().map((t) => t.address));
-      const space = this.spaceFor(a);
-      if (space) run("tab.new", { space, folder: a.folder, ...agentStart(argv, prompt), name: a.name || undefined });
-      else run("space.new", { folder: a.folder, machine: "", ...agentStart(argv, prompt) });
-      let address = null;
-      for (let i = 0; i < 40 && !address; i++) {
-        await cx.sleep(250);
-        address = terminals().find((t) => !before.has(t.address) && !String(t.address).includes("/"))?.address ?? null;
-      }
-      if (!address) return this.end(cx, runId, "failed", "The agent terminal did not start.");
+      const start = agentStart([...agent.run, ...Sh.splitArgs(a.args)], prompt);
+      const turnToStart = this.launching.then(() => this.launch(cx, a, start));
+      this.launching = turnToStart.catch(() => null);
+      const { address, error } = await turnToStart;
+      if (!address) return this.end(cx, runId, "failed", error);
       await hc(["label", address, `automation=${a.id}`, `automation-run=${runId}`]).catch(() => null);
       const turn = terminals().find((t) => t.address === address)?.turn ?? 0;
       rec.address = address;
@@ -364,6 +362,22 @@ export class Engine {
       this.patchRunning(runId, { phase: "agent", mode: "headless", address, deadline, launched: Date.now() });
     }
     await this.saveRecord(a.id, rec);
+  }
+
+  /** Opens the tab of an interactive run and finds its terminal: { address } or { error }. */
+  async launch(cx, a, start) {
+    const before = new Set(terminals().map((t) => t.address));
+    for (const r of this.running()) if (r.address) before.add(r.address);
+    const space = this.spaceFor(a);
+    if (space) run("tab.new", { space, folder: a.folder, ...start, name: a.name || undefined });
+    else run("space.new", { folder: a.folder, machine: "", ...start });
+    for (let i = 0; i < 40; i++) {
+      await cx.sleep(250);
+      const found = launched(terminals(), { before, start, folder: norm(a.folder), norm });
+      if (found.length > 1) return { error: "Herdr cannot tell which of the new terminals is the agent of this run: none was touched." };
+      if (found.length) return { address: found[0].address };
+    }
+    return { error: "The agent terminal did not start, or it does not look like the one this run asked for." };
   }
 
   /** The space for an interactive run: the fixed one, else the one that works in the folder. */
@@ -384,25 +398,17 @@ export class Engine {
       try {
         if (r.mode === "headless") {
           const info = await Sh.terminalInfo(r.address);
-          if (!info || info.state === "finished") {
-            const code = info?.exit_code ?? null;
+          if (ENDED.includes(info?.state)) {
+            const code = info.exit_code ?? null;
             await hc(["rm", r.address]).catch(() => null);
             await this.finish(cx, r, code === 0 ? "ok" : "failed", code === 0 ? "" : `The agent gave exit code ${code ?? "?"}.`, code);
             return;
           }
         } else {
           const t = terminals().find((x) => x.address === r.address);
-          if (!t || t.state === "finished") return await this.finish(cx, r, "failed", "The agent tab was closed.");
-          const status = t.status ?? agents().find((x) => x.address === r.address)?.status;
-          const worked = r.sawWorking || status === "working" || (t.turn ?? 0) > (r.turn ?? 0);
-          if (worked && !r.sawWorking) this.patchRunning(r.runId, { sawWorking: true });
-          if (status === "blocked" && !r.blockedAt) {
-            this.patchRunning(r.runId, { blockedAt: Date.now() });
-            const a = this.def(r.automationId);
-            if (a && a.notify !== "never") notify({ title: `Automation: ${a.name}`, body: "The agent needs you.", level: "warning", timeout: 10000, action: { name: "agent.focus", args: { terminal: r.address } } });
-          } else if (status !== "blocked" && r.blockedAt) this.patchRunning(r.runId, { blockedAt: null });
-          if (worked && (status === "done" || status === "idle")) return await this.finish(cx, r, "ok", "");
-          if (!worked && Date.now() - (r.launched ?? 0) > START_MS) return await this.finish(cx, r, "failed", "The agent did not start to work.");
+          // A list that lacks the terminal is not enough: the core may be restarting.
+          if (t?.state === "finished" || (!t && ENDED.includes((await Sh.terminalInfo(r.address))?.state))) return await this.finish(cx, r, "failed", "The agent tab was closed.");
+          if (t && (await this.watchAgent(cx, r, t))) return;
         }
         if (Date.now() > (r.deadline ?? Infinity)) {
           if (r.mode === "headless") await hc(["kill", r.address]).catch(() => null);
@@ -414,6 +420,22 @@ export class Engine {
         this.busy.delete(r.runId);
       }
     });
+  }
+
+  /** Follows the agent of an interactive run. True when the run ended. */
+  async watchAgent(cx, r, t) {
+    const status = t.status ?? agents().find((x) => x.address === r.address)?.status;
+    const worked = r.sawWorking || status === "working" || (t.turn ?? 0) > (r.turn ?? 0);
+    if (worked && !r.sawWorking) this.patchRunning(r.runId, { sawWorking: true });
+    if (status === "blocked" && !r.blockedAt) {
+      this.patchRunning(r.runId, { blockedAt: Date.now() });
+      const a = this.def(r.automationId);
+      if (a && a.notify !== "never") notify({ title: `Automation: ${a.name}`, body: "The agent needs you.", level: "warning", timeout: 10000, action: { name: "agent.focus", args: { terminal: r.address } } });
+    } else if (status !== "blocked" && r.blockedAt) this.patchRunning(r.runId, { blockedAt: null });
+    if (worked && (status === "done" || status === "idle")) await this.finish(cx, r, "ok", "");
+    else if (!worked && Date.now() - (r.launched ?? 0) > START_MS) await this.finish(cx, r, "failed", "The agent did not start to work.");
+    else return false;
+    return true;
   }
 
   /** The agent ended: result, post-script, tab end. */
@@ -456,10 +478,17 @@ export class Engine {
     }
 
     if (r.mode === "interactive" && (a.tabEnd === "close" || (a.tabEnd === "close-ok" && status === "ok" && postOk))) {
-      const tab = panes().find((p) => p.terminal === r.address)?.tab;
-      if (tab) run("tab.close", { id: tab, confirmed: true });
+      this.closeAgent(r.address);
     }
     await this.end(cx, r.runId, status, reason);
+  }
+
+  /** Closes the tab of a run. A tab the person added panes to stays: only the agent ends. */
+  closeAgent(address) {
+    const tab = panes().find((p) => p.terminal === address)?.tab;
+    if (!tab) return;
+    if (panes().some((p) => p.tab === tab && p.terminal !== address)) run("terminal.kill", { terminal: address });
+    else run("tab.close", { id: tab, confirmed: true });
   }
 
   /** Reads a file that can be larger than readTextFile takes: the last 200 lines. */
@@ -491,15 +520,19 @@ export class Engine {
     await this.saveRecord(automationId, rec);
     const a = this.def(automationId);
     if (a) this.toast(a, status, reason, runId);
-    // A queued trigger runs now.
+    this.drainQueue(cx, automationId);
+  }
+
+  /** Starts the queued trigger of an automation that has no run. Also after a restart. */
+  drainQueue(cx, automationId) {
     const queue = S.getShared(KEY.queue, {});
     const q = queue[automationId];
-    if (q && a && !this.running().some((x) => x.automationId === automationId)) {
-      const rest = { ...queue };
-      delete rest[automationId];
-      setShared(KEY.queue, rest);
-      this.fire(cx, a, q.trigger, q.vars ?? {});
-    }
+    const a = this.def(automationId);
+    if (!q || !a || this.running().some((x) => x.automationId === automationId)) return;
+    const rest = { ...queue };
+    delete rest[automationId];
+    setShared(KEY.queue, rest);
+    this.fire(cx, a, q.trigger, q.vars ?? {});
   }
 
   toast(a, status, reason, runId) {

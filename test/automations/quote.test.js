@@ -91,7 +91,7 @@ test("the built-in command passes the prompt and the run folder as 1 word each",
 test("a chosen script file is never shell text", () => {
   for (const name of ["x;touch pwned.rb", "$(touch pwned).weird", "a b;touch pwned"]) {
     const line = commandLine(name, "file", false);
-    assert.equal(line, shq(name));
+    assert.equal(line, shq(`./${name}`));
     inShell(`${line} 2>/dev/null || true`);
   }
 });
@@ -100,7 +100,7 @@ test("script kinds: inline runs as written, a file runs with its program", () =>
   assert.equal(commandLine("echo a; echo b", "inline", false), "echo a; echo b");
   assert.equal(commandLine("git status", undefined, false), "git status");
   assert.equal(commandLine("a.js", "file", false), "node 'a.js'");
-  assert.equal(commandLine("a.ps1", "file", true), "& 'a.ps1'");
+  assert.equal(commandLine("a.ps1", "file", true), "& './a.ps1'");
 });
 
 test("a prompt that starts with a dash is not read as a flag", () => {
@@ -114,4 +114,50 @@ test("a prompt that starts with a dash is not read as a flag", () => {
 test("the run files never write the prompt as script source", () => {
   const source = readFileSync(join(import.meta.dirname, "../../mods/automations/shell.js"), "utf8");
   assert.match(source, /writeFile\(promptFile, safePrompt\(prompt\)\)/);
+});
+
+const inSh = (body, root) => {
+  writeFileSync(join(root, "run.sh"), posixScript(body, {}, root));
+  return execFileSync("sh", [join(root, "run.sh")], { encoding: "utf8", cwd: root });
+};
+
+function tempFolder(use) {
+  const root = mkdtempSync(join(tmpdir(), "au-sh-"));
+  try {
+    use(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("a placeholder inside a command substitution is quoted for the substitution", () => {
+  tempFolder((root) => {
+    const prompt_file = join(root, "it's a $(touch pwned) prompt.md");
+    writeFileSync(prompt_file, "do the task");
+    const forms = [
+      'show "$(cat {prompt_file})"', 'show "$(cat "{prompt_file}")"', 'show "$( (cat {prompt_file}) )"',
+      'show "`cat {prompt_file}`"', 'show "$(printf %s "$(cat {prompt_file})")"', 'show "$(printf \')\' >/dev/null; cat {prompt_file})"',
+    ];
+    for (const form of forms) {
+      const line = fillCommand(form, { prompt_file, run_dir: root }, false);
+      assert.equal(inSh(`${ARGS}${line}`, root), "[do the task]", form);
+    }
+    const after = fillCommand('show "$(cat {prompt_file}) in {run_dir}"', { prompt_file, run_dir: root }, false);
+    assert.equal(inSh(`${ARGS}${after}`, root), `[do the task in ${root}]`);
+    const asked = fillCommand('show "$(printf %s {prompt})"', {}, false);
+    assert.equal(inSh(`${ARGS}prompt='a  b $(touch pwned)'\n${asked}`, root), "[a  b $(touch pwned)]");
+    assert.equal(existsSync(join(root, "pwned")), false);
+  });
+});
+
+test("a chosen script file in the folder runs from the folder, not from PATH", () => {
+  tempFolder((root) => {
+    for (const name of ["check", "true", "my check.run"]) {
+      writeFileSync(join(root, name), "#!/bin/sh\necho local\n", { mode: 0o755 });
+      assert.equal(inSh(commandLine(name, "file", false), root), "local\n", name);
+    }
+  });
+  assert.equal(commandLine("check", "file", true), "& './check'");
+  assert.equal(commandLine("scripts/check", "file", false), "'scripts/check'");
+  assert.equal(commandLine("/opt/check", "file", false), "'/opt/check'");
 });
