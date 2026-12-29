@@ -5,7 +5,8 @@
 // weight. Derived from Herdr's shipped workspace-status mod.
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, window, keys, props, settings } from "herdr";
+import { spaces, agents, theme, run, window, keys, props, settings, layout } from "herdr";
+import { sizedByWidth } from "./fit.js";
 
 const PAD = 14;
 const SLACK_PX = 1;
@@ -30,7 +31,7 @@ export default class GlowStatus extends View {
   // layout px do not.
   fit(size) {
     const block = props()?.block;
-    if (typeof block !== "string" || !block) return;
+    if (typeof block !== "string" || !block || !sizedByWidth(layout(), block)) return;
     const zoom = Number(settings()?.zoom) || 1;
     const want = Math.ceil(size.width / zoom) + PAD * 2;
     if (Math.abs(want - this.fitted) <= SLACK_PX) return;
@@ -56,7 +57,7 @@ export default class GlowStatus extends View {
     const hint = props()?.role === "hint";
     const content = h_flex().flex_none().gap(16).items_center().on_size_change((size) => this.fit(size))
       .children(hint ? [div().id("palette").text_color(t.dim).on_click(() => run("app.palette")).child(this.hint())] : this.items(t));
-    return h_flex().size_full().px(PAD).items_center().when(hint, (el) => el.justify_end()).overflow_hidden()
+    return h_flex().size_full().min_w(0).px(PAD).items_center().when(hint, (el) => el.justify_end()).overflow_hidden()
       .bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)
       .child(content);
   }

@@ -6,8 +6,9 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { agents, spaces, theme, settings, props } from "herdr";
+import { gradient } from "./contrast.js";
+import { LOGO, headerShowsPlace, logoIsMark } from "./fit.js";
 
-const LOGO = { w: 204, h: 90 }; // logo.png is 360×159, shown at this size
 const mono = () => String(settings().font ?? "JetBrains Mono");
 
 // Blend two #rrggbb colours in OKLab, n steps, so the middle of the gradient stays bright.
@@ -44,6 +45,14 @@ function gradText(text, a, b) {
 export default class HerdrGlow extends View {
   init() {
     this.width = 0;
+    this.height = 0;
+  }
+
+  measured(size, cx) {
+    if (Math.abs(size.width - this.width) <= 1 && Math.abs(size.height - this.height) <= 1) return;
+    this.width = size.width;
+    this.height = size.height;
+    cx.notify();
   }
 
   render() {
@@ -53,9 +62,10 @@ export default class HerdrGlow extends View {
   logo() {
     const t = theme();
     const root = v_flex().id("glow-logo").size_full().justify_center().overflow_hidden()
-      .on_size_change((size, cx) => { if (Math.abs(size.width - this.width) > 1) { this.width = size.width; cx.notify(); } });
-    // Folded sidebar: just an H in the gradient.
-    if (this.width > 0 && this.width < LOGO.w + 16) return root.items_center().font_family(mono()).text_size(20).child(gradText("H", t.solid, t.accent));
+      .on_size_change((size, cx) => this.measured(size, cx));
+    // Folded sidebar or a low block: just an H in the gradient.
+    const [accent, solid] = gradient(t, t.chrome);
+    if (logoIsMark(this)) return root.items_center().font_family(mono()).text_size(20).child(gradText("H", solid, accent));
     return root.px(16).child(image("mods/glow/logo.png").w(LOGO.w).h(LOGO.h));
   }
 
@@ -66,14 +76,17 @@ export default class HerdrGlow extends View {
     const blocked = list.filter((a) => a.status === "blocked").length;
     const space = spaces().find((s) => s.active);
     const dot = () => div().flex_none().text_color(t.dim).child(" • ");
+    const [accent, solid] = gradient(t, t.chrome);
+    const place = headerShowsPlace(this.width);
     return h_flex().id("glow-header").size_full().items_center().px(12).bg(t.chrome).overflow_hidden()
       .font_family(mono()).text_size(12)
-      .child(gradText("HERDR", t.solid, t.accent))
+      .on_size_change((size, cx) => this.measured(size, cx))
+      .child(gradText("HERDR", solid, accent))
       .child(div().flex_1().min_w(24).mx(8).whitespace_nowrap().overflow_hidden().text_color(t.accent).child("━".repeat(400)))
       .child(h_flex().flex_none().items_center().text_color(t.dim)
-        .child(div().child(space?.name ?? ""))
-        .when(Boolean(space?.branch), (el) => el.child(dot()).child(div().child(space.branch)))
-        .child(dot())
+        .when(place, (el) => el.child(div().max_w(200).truncate().child(space?.name ?? "")))
+        .when(place && Boolean(space?.branch), (el) => el.child(dot()).child(div().max_w(200).truncate().child(space.branch)))
+        .when(place, (el) => el.child(dot()))
         .child(div().child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`))
         .when(blocked > 0, (el) => el.child(dot()).child(div().text_color(t.blocked).child(`${blocked} need${blocked === 1 ? "s" : ""} you`))));
   }

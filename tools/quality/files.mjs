@@ -5,7 +5,9 @@ import { join } from 'node:path';
 export const ROOT = join(import.meta.dirname, '..', '..');
 
 const FIXTURES = /(^|\/)fixtures\//;
-const SCOPE = ['mods/usage-limits/', 'tools/', 'test/usage-limits/', 'mods/glow-notify/', 'test/glow-notify/', 'test/quality/', 'eslint.config.js'];
+const SCOPE = ['mods/usage-limits/', 'tools/', 'test/usage-limits/', 'mods/glow-notify/', 'test/glow-notify/', 'test/quality/', 'eslint.config.js',
+  'shared/', 'bin/', 'test/automations/', 'test/shared/', 'test/glow/', 'test/glow-pane/', 'test/glow-status/', 'test/modules/', 'test/mission-control/'];
+const COMMENTED = ['shared/'];
 const inScope = (path) => SCOPE.some((prefix) => path === prefix || path.startsWith(prefix));
 const TESTS = /(^|\/)test\//;
 const SHEBANG_SH = /^#!.*\bsh\b/;
@@ -32,6 +34,8 @@ function langOf(root, path) {
   const extensionless = !/\.[^/]+$/.test(path);
   return extensionless && SHEBANG_SH.test(firstLine(root, path)) ? 'shell' : null;
 }
+
+export const keepsComments = (path) => COMMENTED.some((prefix) => path.startsWith(prefix));
 
 export function codeFiles(root = ROOT) {
   return gitFiles(root)

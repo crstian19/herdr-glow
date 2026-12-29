@@ -3,15 +3,17 @@
 // localStorage "titles" across restarts), else the folder.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, terminals, run, openOverlay, theme, window, shared, layout, settings, knownAgents, agents, checking, keys, nextCommand } from "herdr";
+import { spaces, panes, terminals, run, openOverlay, theme, window, shared, layout, settings, knownAgents, agents, checking, keys, nextCommand, props } from "herdr";
 import { label, agentNames, remember, leadOf, endedAgents, loadTitles } from "./label.js";
 import { hiddenTabs, pageTarget } from "./strip.js";
 import { nextWaiting } from "./waiting.js";
+import { current, findPanels, isDrawer, lightsPadding, isShown, pathTo, restore, showing, toggle } from "./panels.js";
 
 // Agents people start, as the + menu last saw them on every machine.
 const KNOWN = "new-menu.agents";
 const TAB_GAP = 3;
 const NEW_MENU = { mod: "new-menu", width: 250, height: 512 };
+const ICONS_ONLY_BELOW = 460;
 
 // The key bound to an action, as people write it ("Ctrl+Shift+S"), or "".
 function shortcut(action) {
@@ -19,24 +21,12 @@ function shortcut(action) {
   return bound.split("-").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join("+");
 }
 
-function find(node, id) {
-  if (node?.id === id) return node;
-  for (const child of node?.children ?? []) {
-    const found = find(child, id);
-    if (found) return found;
-  }
-  return null;
-}
-
 const enabledPanels = () => shared("workspace.panels") ?? ["files", "changes"];
 
+const apply = (commands) => { for (const [name, args] of commands) run(name, args); };
+
 // The side panel's Files or Changes: shown if it wasn't, else hidden.
-function togglePanel(id) {
-  const root = layout(), panel = find(root, "panel");
-  if (panel && !panel.hidden && find(root, "panel-body")?.active === id) return run("layout.hide", { id: "panel" });
-  run("layout.select", { stack: "panel-body", child: id });
-  run("layout.show", { id: "panel" });
-}
+const togglePanel = (mod) => apply(toggle(findPanels(layout()), mod));
 
 export default class Tabs extends View {
   init(_props, cx) {
@@ -63,6 +53,8 @@ export default class Tabs extends View {
     this.visited = [];
     this.shown = [];
     this.hidden = { left: 0, right: 0 };
+    this.barWidth = 0;
+    this.block = props()?.block;
     if (!checking()) cx.spawn(async cx => {
       for (;;) {
         let name;
@@ -105,18 +97,17 @@ export default class Tabs extends View {
 
   // The side panel is remembered per space: switching shows that space's choice
   // (closed if it never had one), and opening or closing it records it.
-  syncPanel(space, panel, body, enabled) {
-    if (!space || !panel) return;
-    const now = panel.hidden ? null : body?.active ?? null;
+  syncPanel(space, panels, enabled) {
+    if (!space || !isDrawer(panels)) return;
+    const now = current(panels);
     if (space.id !== this.space) {
       const first = this.space === undefined;
       this.space = space.id; this.pending = null;
       if (!(first && !(space.id in this.panels))) {
-        const stored = this.panels[space.id] ?? null, want = enabled.includes(stored) ? stored : null;
+        const stored = this.panels[space.id] ?? null, want = enabled.includes(stored) && panels[stored] ? stored : null;
         if (want !== now) {
           this.pending = { want, until: Date.now() + 1000 };
-          if (want) { run("layout.select", { stack: "panel-body", child: want }); run("layout.show", { id: "panel" }); }
-          else run("layout.hide", { id: "panel" });
+          apply(restore(panels, want));
           return;
         }
       }
@@ -198,23 +189,26 @@ export default class Tabs extends View {
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(3).bg(t[c.status])))
         .when(c.active, el => el.child(div().id(`close-${c.id}`).text_color(t.dim).on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg("mods/pane/close.svg").size(12))));
     };
-    const root = layout(), sidebar = find(root, "sidebar"), w = window();
+    const root = layout(), w = window();
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons.
-    const lightsPadding = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
-      ? Math.max(10, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
+    const own = pathTo(root, (n) => Boolean(this.block) && n.id === this.block) ?? pathTo(root, showing("glow-tabs"));
+    const leftPadding = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen
+      ? lightsPadding(root, own, settings().zoom)
       : 10;
-    const panel = find(root, "panel"), body = find(root, "panel-body");
+    const panels = findPanels(root);
     const enabled = enabledPanels();
-    this.syncPanel(space, panel, body, enabled);
+    this.syncPanel(space, panels, enabled);
     const panelButton = (id, label, icon) => {
-      const on = panel && !panel.hidden && body?.active === id;
+      const on = isShown(panels[id]);
+      const wide = this.barWidth === 0 || this.barWidth >= ICONS_ONLY_BELOW;
       return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
         .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
         .tooltip([label, shortcut(`glow-tabs.${id}`)].filter(Boolean).join("  "))
-        .on_click(() => togglePanel(id)).child(svg(icon).size(14)).child(label);
+        .on_click(() => togglePanel(id)).child(svg(icon).size(14)).when(wide, el => el.child(label));
     };
-    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
+    return h_flex().size_full().min_w(0).px(10).pl(leftPadding)
+      .on_size_change((size, cx) => { const width = size.width / settings().zoom; if (Math.abs(width - this.barWidth) > 1) { this.barWidth = width; cx.notify(); } }).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .on_mouse_up("left", () => { this.pressed = null; })
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(TAB_GAP).overflow_x_scroll().track_scroll(this.scroll)
         // The strip scrolls by itself, sideways or with a plain wheel: this only notes that you took over.
@@ -225,8 +219,8 @@ export default class Tabs extends View {
         .on_size_change((size, cx) => { this.counters = size.width / settings().zoom + TAB_GAP; this.measure(cx); })
         .child(page("left")).child(page("right"))))
       .child(button("tab-new", "+", () => openOverlay({ ...NEW_MENU, kind: "popup" })))
-      .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
+      .when(enabled.includes("files") && Boolean(panels.files), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
+      .when(enabled.includes("changes") && Boolean(panels.changes), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/glow-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/glow-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/glow-tabs/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));

@@ -1,3 +1,4 @@
+// copied from shared/label.js: edit it there, then run node tools/shared.mjs
 // A tab's label. Herdr names a tab after the agent started in it ("Codex", "omp"); that
 // name follows the agent's live title while it runs, and its last title once it ends (else
 // the terminal's folder). A name the person gave stays.
@@ -8,7 +9,7 @@ export const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, ""
 // Names and keys of the agents people start ("Codex" and "codex", "oh-my-pi" and "omp").
 export function agentNames(lists) {
   const out = new Set();
-  for (const list of lists) for (const p of list ?? []) {
+  for (const p of lists.flatMap((list) => list ?? [])) {
     if (p?.name) out.add(p.name.toLowerCase());
     if (p?.key) out.add(p.key.toLowerCase());
   }
@@ -44,6 +45,8 @@ export function endedAgents(terms) {
 
 const isLiveAgent = (lead, ended) => Boolean(lead?.program?.agent && !ended.has(lead.terminal));
 
+const usable = (remembered) => typeof remembered === "string" && remembered !== "";
+
 // A remembered title stands for an ended agent: shown over a shell or the dead agent's pane,
 // never over another program the person started there (htop shows htop).
 const showsRemembered = (lead) => !lead || lead.program?.shell || lead.program?.agent;
@@ -52,12 +55,13 @@ const isAuto = (tab, prog, names) => !tab.named || tab.name === prog || names.ha
 
 export function label(tab, lead, names = new Set(), remembered = null, ended = new Set()) {
   const prog = lead?.program?.name;
-  const base = tab.named ? tab.name : prog ?? "Terminal";
+  const unnamed = prog ?? "Terminal";
+  const base = tab.named ? tab.name : unnamed;
   if (!isAuto(tab, prog, names)) return base;
   if (isLiveAgent(lead, ended)) return agentTitle(lead) ?? base;
-  if (typeof remembered === "string" && remembered && showsRemembered(lead)) return remembered;
+  if (usable(remembered) && showsRemembered(lead)) return remembered;
   if (!tab.named) return base;
-  return folderOf(lead) ?? prog ?? "Terminal";
+  return folderOf(lead) ?? unnamed;
 }
 
 // The pane a tab is labelled after: a live agent, else any agent, else its first pane.
@@ -74,7 +78,7 @@ export const MAX_REMEMBERED = 300;
 // Returns the same object when nothing changed, so the caller saves only on change.
 export function remember(memory, spaces, panes, names = new Set(), ended = new Set()) {
   let next = memory;
-  for (const space of spaces ?? []) for (const tab of space.tabs ?? []) {
+  for (const tab of (spaces ?? []).flatMap((space) => space.tabs ?? [])) {
     const lead = leadOf(tab.id, panes, ended);
     const title = isLiveAgent(lead, ended) && isAuto(tab, lead.program.name, names) ? agentTitle(lead) : null;
     if (!title || next[tab.id] === title) continue;

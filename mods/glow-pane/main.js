@@ -7,6 +7,8 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { scramble, ellipsis, mono } from "./anim.js";
+import { gradient } from "./contrast.js";
+import { headerFit } from "./fit.js";
 import { panes, props, run, theme, home, layout } from "herdr";
 
 // Match the first visible tab frame, including the active child of a stack.
@@ -37,7 +39,7 @@ function folder(cwd) {
 }
 
 export default class Pane extends View {
-  init() { this.hovered = false; }
+  init() { this.hovered = false; this.width = 0; }
 
   me() {
     return panes().find((p) => p.pane === props()?.pane);
@@ -65,6 +67,7 @@ export default class Pane extends View {
     const pic = icon(p.program, 14, t.dim);
     const st = p.status;
     const pane = p.pane;
+    const fit = headerFit(this.width);
     const bottom = paneFrame(layout())?.header?.position === "bottom";
     return h_flex()
       .id(`pane-head-${pane}`)
@@ -77,15 +80,17 @@ export default class Pane extends View {
       .when(!bottom, el => el.border_b(1))
       .border_color(t.border)
       .text_size(12)
+      .overflow_hidden()
+      .on_size_change((size, cx) => { if (Math.abs(size.width - this.width) > 1) { this.width = size.width; cx.notify(); } })
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(pic))
-      .child(div().flex_none().truncate().max_w(260).font_medium().text_color(t.foreground).child(name))
-      .child(div().flex_1().truncate().text_color(t.dim).child(folder(p.cwd)))
+      .child(div().when(fit.folder, (el) => el.flex_none()).min_w(0).truncate().max_w(260).font_medium().text_color(t.foreground).child(name))
+      .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(fit.folder ? folder(p.cwd) : ""))
       // Crush's thinking animation: 10 cycling cells, the label and its ellipsis.
       .when(st === "working", el => el.child(h_flex().flex_none().items_center().gap(6)
-        .child(scramble(pane, 10, t.accent, t.solid, 12))
-        .child(h_flex().flex_none().font_family(mono()).text_size(12).text_color(t.foreground).child("Working").child(ellipsis(t.foreground)))))
+        .child(scramble(pane, fit.label ? 10 : 4, ...gradient(t, t.background), 12))
+        .when(fit.label, (row) => row.child(h_flex().flex_none().font_family(mono()).text_size(12).text_color(t.foreground).child("Working").child(ellipsis(t.foreground))))))
       .when(st === "blocked", el => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).child("Needs you")))
       .when(st === "done", el => el.child(div().flex_none().font_family(mono()).text_size(12).font_bold().text_color(t.done).child("✓")))
       .when(this.hovered, el => el

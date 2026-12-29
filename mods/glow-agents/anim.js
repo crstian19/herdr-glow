@@ -1,3 +1,4 @@
+// copied from shared/anim.js: edit it there, then run node tools/shared.mjs
 // Crush's thinking animation (charmbracelet/crush internal/ui/anim, FSL-1.1-MIT: https://github.com/charmbracelet/crush/blob/main/LICENSE.md), drawn natively:
 // cells cycling random runes over a fixed gradient at 20 fps, and its 400 ms ellipsis.
 // Every cell animates with .frames(), so no timer redraws the window.
@@ -24,7 +25,7 @@ function fromLab([L, A, B]) {
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
   const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
-  return "#" + rgb.map((c) => Math.round(Math.min(1, Math.max(0, gam(c))) * 255).toString(16).padStart(2, "0")).join("");
+  return `#${rgb.map((c) => Math.round(Math.min(1, Math.max(0, gam(c))) * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 export function ramp(n, a, b) {
   if (!/^#[0-9a-f]{6}/i.test(a) || !/^#[0-9a-f]{6}/i.test(b)) return Array(n).fill(a);
