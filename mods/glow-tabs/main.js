@@ -3,11 +3,21 @@
 // localStorage "titles" across restarts), else the folder.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, terminals, run, openOverlay, theme, window, shared, layout, settings, knownAgents, agents, checking } from "herdr";
+import { spaces, panes, terminals, run, openOverlay, theme, window, shared, layout, settings, knownAgents, agents, checking, keys, nextCommand } from "herdr";
 import { label, agentNames, remember, leadOf, endedAgents, loadTitles } from "./label.js";
+import { hiddenTabs, pageTarget } from "./strip.js";
+import { nextWaiting } from "./waiting.js";
 
 // Agents people start, as the + menu last saw them on every machine.
 const KNOWN = "new-menu.agents";
+const TAB_GAP = 3;
+const NEW_MENU = { mod: "new-menu", width: 250, height: 512 };
+
+// The key bound to an action, as people write it ("Ctrl+Shift+S"), or "".
+function shortcut(action) {
+  const bound = keys().find(k => k.action === action)?.keys ?? "";
+  return bound.split("-").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join("+");
+}
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -16,6 +26,14 @@ function find(node, id) {
     if (found) return found;
   }
   return null;
+}
+
+// The side panel's Files or Changes: shown if it wasn't, else hidden.
+function togglePanel(id) {
+  const root = layout(), panel = find(root, "panel");
+  if (panel && !panel.hidden && find(root, "panel-body")?.active === id) return run("layout.hide", { id: "panel" });
+  run("layout.select", { stack: "panel-body", child: id });
+  run("layout.show", { id: "panel" });
 }
 
 export default class Tabs extends View {
@@ -36,30 +54,47 @@ export default class Tabs extends View {
       this.titlesDirty = false;
       localStorage.setItem("titles", JSON.stringify(this.titles));
     });
-    this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+    // Whether the strip keeps the active tab in view: until you scroll away, and again on the next switch.
+    this.follow = true;
+    this.widths = new Map();
+    this.shown = [];
+    this.hidden = { left: 0, right: 0 };
+    if (!checking()) cx.spawn(async () => {
+      for (;;) {
+        let name;
+        try { name = await nextCommand(); } catch { return; }
+        this.command(name);
+      }
+    });
   }
 
-  // One tab per wheel notch. A touchpad or smooth-scrolling mouse sends many
-  // small events per gesture: a short swipe or one smoothed notch (about
-  // 25 px) switches one tab, a longer swipe keeps going a tab per 60 px, at
-  // most one every 100 ms so each shows.
-  wheel(e) {
-    if (e.delta_lines) {
-      if (e.delta_lines.y) run(e.delta_lines.y > 0 ? "tab.prev" : "tab.next");
-      return;
+  command(name) {
+    if (name === "files" || name === "changes") togglePanel(name);
+    else if (name === "new") openOverlay({ ...NEW_MENU, kind: "dialog" });
+    else if (name === "next-waiting") {
+      const next = nextWaiting(agents());
+      if (next) run(next.pane ? "pane.focus" : "agent.focus", next.pane ? { pane: next.pane } : { terminal: next.address });
     }
-    const s = this.swipe, now = Date.now();
-    // Phases often arrive only as moves (a macOS touchpad included): a pause
-    // or a turn starts a new gesture.
-    if (e.touch_phase === "started" || now - s.at > 250 || e.delta.y * s.acc < 0) Object.assign(s, { acc: 0, steps: 0 });
-    s.at = now;
-    s.acc += e.delta.y;
-    const need = s.steps ? 60 : 20;
-    if (Math.abs(s.acc) < need || now - s.last < 100) return;
-    s.acc -= Math.sign(s.acc) * need;
-    s.steps++;
-    s.last = now;
-    run(e.delta.y > 0 ? "tab.prev" : "tab.next");
+  }
+
+  reveal(index, cx) {
+    this.scroll.scroll_to_item(index);
+    this.measure(cx);
+    cx.notify();
+  }
+
+  // The scroll position settles after layout: count the tabs out of view a moment after the last
+  // change, and again after each new count, until it stays the same.
+  measure(cx) {
+    this.measuring?.cancel();
+    this.measuring = cx.timer.after(30, cx => {
+      this.measuring = null;
+      const next = hiddenTabs(this.shown.map(id => this.widths.get(id) ?? 0), TAB_GAP, this.scroll.offset().x, this.scroll.viewport_size().width);
+      if (next.left === this.hidden.left && next.right === this.hidden.right) return;
+      this.hidden = next;
+      cx.notify();
+      this.measure(cx);
+    });
   }
 
   // The side panel is remembered per space: switching shows that space's choice
@@ -90,7 +125,7 @@ export default class Tabs extends View {
     localStorage.setItem("panels", JSON.stringify(this.panels));
   }
 
-  render() {
+  render(cx) {
     const t = theme();
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
@@ -99,11 +134,29 @@ export default class Tabs extends View {
     if (selected !== this.selected || active !== this.selectedIndex) {
       this.selected = selected;
       this.selectedIndex = active;
+      this.follow = true;
       if (active >= 0) this.scroll.scroll_to_item(active);
+    }
+    this.shown = shown.map(tab => tab.id);
+    const shape = `${this.shown}|${selected}`;
+    if (shape !== this.shape) {
+      this.shape = shape;
+      for (const id of this.widths.keys()) if (!this.shown.includes(id)) this.widths.delete(id);
+      this.measure(cx);
     }
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
+    // How many tabs are off that side; a click shows the next page of them.
+    const page = side => {
+      const count = this.hidden[side];
+      return h_flex().id(`more-${side}`).h(22).px(7).flex_none().items_center().rounded(11).text_size(11.5).font_medium()
+        .text_color(count ? t.muted : t.border).when(count > 0, el => el.bg(t.raised).hover(s => s.bg(t.hover).text_color(t.foreground))
+          .tooltip(`${count} more ${count === 1 ? "tab" : "tabs"}`)
+          .on_click((_e, cx) => { this.follow = false; this.reveal(pageTarget(side, this.hidden, shown.length), cx); }))
+        .on_mouse_down("left", stop)
+        .child(side === "left" ? `‹ ${count}` : `${count} ›`);
+    };
     const names = agentNames([this.known, agents().map(a => a.program), ...Object.values(shared(KNOWN) ?? {})]);
     const all = panes();
     const ended = endedAgents(terminals());
@@ -118,7 +171,12 @@ export default class Tabs extends View {
       const name = label(c, lead, names, titles[c.id], ended);
       return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(7).items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
-        .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
+        .on_size_change((size, cx) => {
+          this.widths.set(c.id, size.width / settings().zoom);
+          if (this.follow && i <= active) this.reveal(active, cx);
+          else this.measure(cx);
+        })
+        .tooltip(shortcut(`tab.select:${i + 1}`) ? `${name}  ${shortcut(`tab.select:${i + 1}`)}` : name)
         .border(1).border_color(c.active ? t.border : t.chrome).bg(c.active ? t.raised : t.chrome).text_color(c.active ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
@@ -147,18 +205,18 @@ export default class Tabs extends View {
       return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
         .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click(() => {
-          if (on) run("layout.hide", { id: "panel" });
-          else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
-        }).child(svg(icon).size(14)).child(label);
+        .tooltip([label, shortcut(`glow-tabs.${id}`)].filter(Boolean).join("  "))
+        .on_click(() => togglePanel(id)).child(svg(icon).size(14)).child(label);
     };
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .on_mouse_up("left", () => { this.pressed = null; })
-      .on_scroll_wheel(e => this.wheel(e))
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
-        .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
+      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(TAB_GAP).overflow_x_scroll().track_scroll(this.scroll)
+        // The strip scrolls by itself, sideways or with a plain wheel: this only notes that you took over.
+        .on_scroll_wheel((_e, cx) => { if (this.hidden.left + this.hidden.right > 0) this.follow = false; this.measure(cx); })
+        .on_size_change((_size, cx) => { if (this.follow && active >= 0) this.reveal(active, cx); else this.measure(cx); })
         .children(shown.map(item)))
-      .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+      .when(this.hidden.left + this.hidden.right > 0, el => el.child(page("left")).child(page("right")))
+      .child(button("tab-new", "+", () => openOverlay({ ...NEW_MENU, kind: "popup" })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/glow-tabs/win-min.svg").size(16) : "−", () => run("window.minimize")))

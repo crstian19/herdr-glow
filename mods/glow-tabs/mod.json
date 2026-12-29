@@ -1,1 +1,10 @@
-{ "place": "none", "title": "Tabs" }
+{
+  "place": "none",
+  "title": "Tabs",
+  "palette": [
+    { "title": "Next agent that needs you", "command": "glow-tabs.next-waiting", "words": "blocked done finished waiting" },
+    { "title": "Toggle files", "command": "glow-tabs.files", "words": "panel folder" },
+    { "title": "Toggle changes", "command": "glow-tabs.changes", "words": "panel git diff" },
+    { "title": "Start an agent…", "command": "glow-tabs.new", "words": "new tab menu" }
+  ]
+}

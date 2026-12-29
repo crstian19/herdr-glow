@@ -515,7 +515,7 @@ test("analytics stays host-free and the UI keeps configuration JSON editable", (
   assert.doesNotMatch(mainSource, /(^|[^.\w])localStorage\b/);
 });
 
-test("toolbar init returns before runtime, collector, command, timer or editor setup", async () => {
+test("toolbar init returns before runtime, collector, timer or editor setup", async () => {
   const state = useHerdr();
   globalThis.__insightsTestHostCalls.inputStates = 0;
   globalThis.__insightsTestHostCalls.editorStates = 0;
@@ -528,14 +528,27 @@ test("toolbar init returns before runtime, collector, command, timer or editor s
   assert.deepEqual(state.runtimeReads, []);
   assert.deepEqual(state.execCalls, []);
   assert.deepEqual(calls.timers, []);
-  assert.equal(calls.spawn, 0);
+  assert.equal(calls.spawn, 1, "only the command loop");
   assert.equal(globalThis.__insightsTestHostCalls.inputStates, 0);
   assert.equal(globalThis.__insightsTestHostCalls.editorStates, 0);
-  assert.equal(instance.commandTask, undefined);
   assert.equal(instance.runtimeTask, undefined);
   assert.equal(instance.dashboard, undefined);
   assert.doesNotThrow(() => instance.close());
   assert.equal(instance.closed, true);
+});
+
+test("the insights.open command opens the dashboard from the toolbar, and other commands don't", async () => {
+  const state = useHerdr();
+  state.spaces = [{ id: "s1", active: true, tabs: [{ id: "t1" }] }];
+  state.panes = [];
+  const queue = ["refresh", "open"];
+  globalThis.__insightsTestHerdr.nextCommand = () => (queue.length ? Promise.resolve(queue.shift()) : Promise.reject(new Error("closed")));
+  const { cx } = liveCx();
+  const instance = new Insights();
+  state.props = { mode: "toolbar" };
+  instance.init(undefined, cx);
+  await instance.commandTask.done;
+  assert.deepEqual(state.commands, [["tab.new", { name: "Insights", mod: "insights" }]]);
 });
 
 test("toolbar render is only the native Insights button and has no side effects", () => {

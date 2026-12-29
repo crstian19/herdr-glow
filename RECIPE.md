@@ -106,6 +106,15 @@ shipped `agents` and `pane` mods.
   lead is a live agent, else any agent, else the first pane. `remember()` keeps those titles
   for every tab in every space in localStorage `titles`: saved at most every 2 s and never
   during `herdr-app check`; tabs missing from `spaces()` are kept, the oldest go past 300.
+  The strip scrolls natively (`overflow_x_scroll`; a plain wheel moves it sideways). `follow` says
+  whether size changes bring the active tab back into view: a wheel or a page click turns it off,
+  a tab switch turns it on, so titles changing under it never pull the strip back. `strip.js`
+  counts the tabs off each side from their measured widths and `ScrollHandle`. Its commands:
+  `glow-tabs.files`, `.changes`, `.new` and `.next-waiting` (`waiting.js`).
+- `mods/glow-switcher`: a popup over `agents()`, opened with `mod.open:glow-switcher`. `list.js`
+  orders and filters; `label.js` is the same file as in `glow-tabs`, since a mod can't import
+  another's.
+- `keys.json`: the shortcuts, in a `layout:herdr-glow` section to merge into the person's.
 - `mods/glow-notify`: the layout root's `"toast"`. On Linux it draws nothing: it sends each
   notification to the desktop with `notify-send --app-name=Herdr` and closes its overlay. Off
   Linux, or when notify-send can't start or exits non-zero, it draws a plain in-window toast

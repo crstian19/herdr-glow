@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Go to an agent",
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 620, "height": 480 },
+  "palette": [{ "title": "Go to an agent…", "command": "mod.open", "args": { "name": "glow-switcher" }, "words": "switch agent jump list" }]
+}
