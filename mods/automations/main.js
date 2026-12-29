@@ -19,6 +19,7 @@ import { listView as listPage } from "./list.js";
 import * as U from "./ui.js";
 
 const { KEY, MOD } = S;
+const DEFS_EVERY_MS = 30000;
 const COMPACT_W = 620; // narrower than this, rows stack
 
 // The mods-hub can turn this mod off (shared "herdr-mods.disabled", a list of mod names). Then the mod draws
@@ -82,6 +83,7 @@ export default class Automations extends View {
     this.draft = null;
     this.formError = "";
     this.loadedRev = undefined;
+    this.defsAt = 0;
     this.loadedRunsRev = undefined;
     knownAgents().then((list) => { this.agentList = list ?? []; cx.notify(); }).catch(() => {});
     const focus = shared(KEY.focus);
@@ -147,8 +149,10 @@ export default class Automations extends View {
   refresh(cx) {
     const rev = shared(KEY.rev) ?? null;
     const runsRev = shared(KEY.runsRev) ?? null;
-    if (rev !== this.loadedRev) {
+    // A side panel stays open for days: read the file again now and then, for edits by hand.
+    if (rev !== this.loadedRev || Date.now() - this.defsAt >= DEFS_EVERY_MS) {
       this.loadedRev = rev;
+      this.defsAt = Date.now();
       S.loadDefs().then((d) => {
         this.defsError = d.list == null ? d.error : null;
         if (d.list) this.defs = d.list;
