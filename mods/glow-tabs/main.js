@@ -28,6 +28,8 @@ function find(node, id) {
   return null;
 }
 
+const enabledPanels = () => shared("workspace.panels") ?? ["files", "changes"];
+
 // The side panel's Files or Changes: shown if it wasn't, else hidden.
 function togglePanel(id) {
   const root = layout(), panel = find(root, "panel");
@@ -57,22 +59,26 @@ export default class Tabs extends View {
     // Whether the strip keeps the active tab in view: until you scroll away, and again on the next switch.
     this.follow = true;
     this.widths = new Map();
+    this.counters = 0;
+    this.visited = [];
     this.shown = [];
     this.hidden = { left: 0, right: 0 };
-    if (!checking()) cx.spawn(async () => {
+    if (!checking()) cx.spawn(async cx => {
       for (;;) {
         let name;
         try { name = await nextCommand(); } catch { return; }
+        cx.notify(); // Ends the loop of a copy a reload replaced, before it acts.
         this.command(name);
       }
     });
   }
 
   command(name) {
-    if (name === "files" || name === "changes") togglePanel(name);
+    if (name === "files" || name === "changes") { if (enabledPanels().includes(name)) togglePanel(name); }
     else if (name === "new") openOverlay({ ...NEW_MENU, kind: "dialog" });
     else if (name === "next-waiting") {
-      const next = nextWaiting(agents());
+      const { next, visited } = nextWaiting(agents(), this.visited);
+      this.visited = visited;
       if (next) run(next.pane ? "pane.focus" : "agent.focus", next.pane ? { pane: next.pane } : { terminal: next.address });
     }
   }
@@ -89,7 +95,7 @@ export default class Tabs extends View {
     this.measuring?.cancel();
     this.measuring = cx.timer.after(30, cx => {
       this.measuring = null;
-      const next = hiddenTabs(this.shown.map(id => this.widths.get(id) ?? 0), TAB_GAP, this.scroll.offset().x, this.scroll.viewport_size().width);
+      const next = hiddenTabs(this.shown.map(id => this.widths.get(id) ?? 0), TAB_GAP, this.scroll.offset().x, this.scroll.viewport_size().width, this.hidden.left + this.hidden.right > 0 ? this.counters : 0);
       if (next.left === this.hidden.left && next.right === this.hidden.right) return;
       this.hidden = next;
       cx.notify();
@@ -198,7 +204,7 @@ export default class Tabs extends View {
       ? Math.max(10, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
       : 10;
     const panel = find(root, "panel"), body = find(root, "panel-body");
-    const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    const enabled = enabledPanels();
     this.syncPanel(space, panel, body, enabled);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
@@ -215,7 +221,9 @@ export default class Tabs extends View {
         .on_scroll_wheel((_e, cx) => { if (this.hidden.left + this.hidden.right > 0) this.follow = false; this.measure(cx); })
         .on_size_change((_size, cx) => { if (this.follow && active >= 0) this.reveal(active, cx); else this.measure(cx); })
         .children(shown.map(item)))
-      .when(this.hidden.left + this.hidden.right > 0, el => el.child(page("left")).child(page("right")))
+      .when(this.hidden.left + this.hidden.right > 0, el => el.child(h_flex().flex_none().gap(TAB_GAP)
+        .on_size_change((size, cx) => { this.counters = size.width / settings().zoom + TAB_GAP; this.measure(cx); })
+        .child(page("left")).child(page("right"))))
       .child(button("tab-new", "+", () => openOverlay({ ...NEW_MENU, kind: "popup" })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))

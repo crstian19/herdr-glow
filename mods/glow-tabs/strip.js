@@ -2,10 +2,13 @@
 
 const SLACK_PX = 1;
 
-/** Tabs at least partly out of view on each side. `widths` in strip order, all lengths in px. */
-export function hiddenTabs(widths, gap, offset, view) {
+/** Tabs at least partly out of view on each side. `widths` in strip order, all lengths in px.
+ *  `counters` is the room the counters take from the strip: none is needed if all fits without them. */
+export function hiddenTabs(widths, gap, offset, view, counters = 0) {
   const hidden = { left: 0, right: 0 };
   if (view <= 0) return hidden;
+  const total = widths.reduce((sum, width) => sum + width + gap, -gap);
+  if (total <= view + counters + SLACK_PX) return hidden;
   let start = 0;
   for (const width of widths) {
     if (start < offset - SLACK_PX) hidden.left++;

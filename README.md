@@ -100,8 +100,10 @@ They only apply while this layout shows, and take none of Herdr's own keys.
 | `Ctrl+Shift+S` | Files |
 | `Ctrl+Shift+D` | Changes |
 | `Ctrl+Shift+I` | Insights |
-| `Ctrl+Alt+H` `J` `K` `L` | Resize the pane |
+| `Ctrl+Shift+←` `↓` `↑` `→` | Resize the pane |
 | `F1` | Every shortcut, with a filter |
+
+While the layout shows, terminal programs don't get these keys: `F1` in htop or mc, for example.
 
 If you use Pokémon agents, `"ctrl-shift-y": "layout.toggle:<its block id>"` shows and hides the strip.
 

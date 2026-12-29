@@ -20,6 +20,11 @@ for (const [name, widths, offset, view, expected] of CASES) {
   test(`tabs out of view: ${name}`, () => assert.deepEqual(hiddenTabs(widths, GAP, offset, view), expected));
 }
 
+test("the counters go away once everything fits without them, and only then", () => {
+  assert.deepEqual(hiddenTabs(TEN, GAP, 0, 930, 75), { left: 0, right: 0 });
+  assert.deepEqual(hiddenTabs(TEN, GAP, 0, 900, 75), { left: 0, right: 1 });
+});
+
 test("a page to the right reveals as many tabs as fit, and stops at the last", () => {
   assert.equal(pageTarget("right", { left: 0, right: 7 }, 10), 5);
   assert.equal(pageTarget("right", { left: 6, right: 1 }, 10), 9);

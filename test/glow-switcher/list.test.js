@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { digitPick, rows } from "../../mods/glow-switcher/list.js";
+import { digitPick, openingOrder, rows } from "../../mods/glow-switcher/list.js";
 
-const agent = (title, status, seq, space_name = "dev", program = "Claude Code") => ({ title, status, seq, space_name, program: { name: program } });
-const names = (agents, filter = "") => rows(agents, filter, (a) => a.title).map((row) => row.name);
+const agent = (title, status, seq, space_name = "dev", program = "Claude Code") => ({ address: title, title, status, seq, space_name, program: { name: program } });
+const names = (agents, filter = "") => rows(agents, filter, (a) => a.title, openingOrder(agents)).map((row) => row.name);
 
 const AGENTS = [
   agent("Fix login", "idle", 9),
@@ -18,6 +18,12 @@ test("the ones that need you come first, then finished, working and idle; the la
   assert.deepEqual(names(AGENTS), ["New question", "Old question", "Write docs", "Upgrade chart", "Fix login"]);
 });
 
+test("rows stay put while the list is open, and an agent started since goes last", () => {
+  const order = openingOrder(AGENTS);
+  const later = [agent("Just started", "blocked", 99), ...AGENTS.map((a) => (a.title === "Fix login" ? { ...a, status: "blocked", seq: 50 } : a))];
+  assert.deepEqual(rows(later, "", (a) => a.title, order).map((row) => row.name), [...order, "Just started"]);
+});
+
 test("typing filters by title, space, program and state, in any order", () => {
   assert.deepEqual(names(AGENTS, "LOGIN"), ["Fix login"]);
   assert.deepEqual(names(AGENTS, "pi cluster"), ["Upgrade chart"]);
@@ -26,7 +32,7 @@ test("typing filters by title, space, program and state, in any order", () => {
 });
 
 test("an agent is found by its live title even when its tab goes by another name", () => {
-  assert.equal(rows(AGENTS, "upgrade", () => "Release").length, 1);
+  assert.equal(rows(AGENTS, "upgrade", () => "Release", []).length, 1);
 });
 
 test("an agent with no space, program or known state still gets a row", () => {

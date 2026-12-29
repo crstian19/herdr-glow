@@ -4,7 +4,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { agents, closeOverlay, knownAgents, panes, props, run, shared, spaces, terminals, theme } from "herdr";
-import { digitPick, rows, STATUS } from "./list.js";
+import { digitPick, openingOrder, rows, STATUS } from "./list.js";
 import { agentNames, clean, endedAgents, label, leadOf } from "./label.js";
 
 const KNOWN = "new-menu.agents";
@@ -15,12 +15,15 @@ export default class Switcher extends View {
     this.filter = "";
     this.at = 0;
     this.known = [];
+    this.order = openingOrder(agents());
     this.scroll = ScrollHandle.new();
     this.handle = cx.focus_handle();
     this.input = InputState.new({ placeholder: "1-9 to go, or type to filter…" });
     this.input.on("change", (_e, cx) => this.typed(cx));
     this.input.on("submit", () => this.go(this.rows()[this.at]));
     this.input.focus();
+    // As Herdr's own popups do: a slow first open can lose the first one.
+    cx.timer.after(600, () => this.input.focus());
     cx.spawn(async (cx) => {
       try { this.known = await knownAgents(); } catch { return; }
       cx.notify();
@@ -37,7 +40,7 @@ export default class Switcher extends View {
       if (tab && lead?.terminal === agent.address && lead.program?.agent) return label(tab, lead, names, null, ended);
       return agent.pane_name || clean(agent.title) || agent.program?.name || agent.address;
     };
-    return rows(agents(), this.filter, nameOf);
+    return rows(agents(), this.filter, nameOf, this.order);
   }
 
   typed(cx) {

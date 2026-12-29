@@ -742,10 +742,11 @@ export default class Insights extends View {
     // The toolbar is a button, not a dashboard copy: no runtime read, collector,
     // timer or editor state belongs to it. It only answers the key that opens the dashboard.
     if (this.toolbarMode) {
-      this.commandTask = cx.spawn(async () => {
+      this.commandTask = cx.spawn(async (commandCx) => {
         for (;;) {
           let command;
           try { command = await nextCommand(); } catch { return; }
+          commandCx.notify(); // Ends the loop of a copy a reload replaced, before it acts.
           if (String(command).replace(/^insights\./, "") === "open") showInsights();
         }
       });

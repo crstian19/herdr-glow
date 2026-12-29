@@ -9,9 +9,9 @@
     "ctrl-shift-i": "insights.open",
     "alt-shift-left": { "command": "tab.move", "args": { "by": -1 } },
     "alt-shift-right": { "command": "tab.move", "args": { "by": 1 } },
-    "ctrl-alt-h": "pane.resize:left",
-    "ctrl-alt-j": "pane.resize:down",
-    "ctrl-alt-k": "pane.resize:up",
-    "ctrl-alt-l": "pane.resize:right"
+    "ctrl-shift-left": "pane.resize:left",
+    "ctrl-shift-down": "pane.resize:down",
+    "ctrl-shift-up": "pane.resize:up",
+    "ctrl-shift-right": "pane.resize:right"
   }
 }

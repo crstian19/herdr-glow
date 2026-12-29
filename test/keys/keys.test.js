@@ -17,6 +17,7 @@ test("no key takes one of Herdr's, nor a plain ctrl+letter that programs need", 
   for (const [key] of bindings) {
     assert.ok(!HERDR.includes(key), key);
     assert.doesNotMatch(key, /^ctrl-[a-z[]$/);
+    assert.doesNotMatch(key, /ctrl-alt|alt-ctrl/, "that is AltGr on Windows");
   }
 });
 
