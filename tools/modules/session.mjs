@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { existsSync } from "node:fs";
 import { health } from "./app.mjs";
 import { transaction } from "./files.mjs";
+import { originalFile } from "./module-files.mjs";
 import { refusal } from "./place.mjs";
 
 export const RECORD = "data/herdr-modules.json";
@@ -34,22 +35,25 @@ export function open(context) {
     if (!isDeepStrictEqual(json(rel), value)) tx.write(rel, jsonText(value));
   };
   const record = json(RECORD, { version: 1, installs: [], modules: {}, containers: {}, presets: {} });
+  record.originals ??= {};
+  const originals = Object.values(record.originals);
   const lines = [];
   return {
-    ...context, tx, json, writeJson, record, lines,
+    ...context, tx, json, writeJson, record, originals, lines,
     say: (line) => lines.push(line),
     shipped: (name) => Object.hasOwn(json(SHIPPED, {}), name),
   };
 }
 
-export async function commit(session, view) {
+function dropSpentOriginals({ tx, home, record, originals }) {
+  const needed = new Set(Object.values(record.originals));
+  const cleanup = transaction(home, tx.backupDir);
+  originals.filter((hash) => !needed.has(hash)).forEach((hash) => cleanup.write(originalFile(hash), null));
+  cleanup.apply();
+}
+
+async function show(session, view, changes) {
   const { tx, app, home } = session;
-  session.writeJson(RECORD, session.record);
-  const changes = tx.changes();
-  if (session.dryRun) {
-    for (const [rel, data] of changes) session.say(`would ${data === null ? "remove" : "write"} ${rel}`);
-    return;
-  }
   const before = health(app, home);
   const undo = tx.apply();
   if (changes.length) session.say(`Copies of every file changed: ${tx.backupDir}`);
@@ -61,4 +65,15 @@ export async function commit(session, view) {
   undo();
   view?.back();
   throw refusal(`Herdr reported errors after the change, so it was rolled back:\n${broke.join("\n")}`);
+}
+
+export async function commit(session, view) {
+  session.writeJson(RECORD, session.record);
+  const changes = session.tx.changes();
+  if (session.dryRun) {
+    for (const [rel, data] of changes) session.say(`would ${data === null ? "remove" : "write"} ${rel}`);
+    return;
+  }
+  await show(session, view, changes);
+  dropSpentOriginals(session);
 }

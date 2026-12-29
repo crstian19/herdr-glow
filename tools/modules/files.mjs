@@ -58,6 +58,17 @@ function put(home, path, data) {
   return pruneDirs(realpathSync(home), path);
 }
 
+function restored(home, path, was) {
+  try {
+    if (!isSame(readOrNull(path), was)) put(home, path, was);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const isSame = (a, b) => (a === null || b === null ? a === b : a.equals(b));
+
 export function transaction(home, backupDir) {
   const pending = new Map();
   const read = (rel) => (pending.has(rel) ? pending.get(rel) : readOrNull(inside(home, rel)));
@@ -68,7 +79,10 @@ export function transaction(home, backupDir) {
   });
   const apply = () => {
     const done = [];
-    const undo = () => done.reverse().forEach(({ path, was }) => put(home, path, was));
+    const undo = () => {
+      const stuck = done.reverse().filter(({ path, was }) => !restored(home, path, was));
+      if (stuck.length) throw refusal(`could not put back ${stuck.map(({ path }) => path).join(", ")}; the copies are in ${backupDir}`);
+    };
     try {
       for (const [rel, data] of changes()) {
         const path = inside(home, rel);

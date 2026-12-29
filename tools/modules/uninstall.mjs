@@ -75,7 +75,7 @@ export function dropFolder(session, name) {
   const owned = session.record.modules[name];
   if (!owned || session.record.installs.some((i) => i.module === name)) return;
   const layout = usedBy(session, name);
-  if (layout) {
+  if (layout && Object.keys(owned.files).some((rel) => !session.record.originals[rel])) {
     session.say(`mods/${name} is kept: the layout ${layout} still shows it`);
     return;
   }

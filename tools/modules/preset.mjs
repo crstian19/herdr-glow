@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { hashOf } from "./files.mjs";
 import { manifestOf } from "./manifest.mjs";
 import { checkNeeds, mergeKeys } from "./install.mjs";
 import { copyFile, dropFiles, installFolder } from "./module-files.mjs";
@@ -25,6 +26,11 @@ function copyLook(session, preset, owned) {
     const data = readFileSync(join(session.repo, rel));
     const current = session.tx.read(rel);
     if (current && !owned[rel] && !current.equals(data)) throw refusal(`you already have your own ${rel}; rename it first`);
+    if (current && owned[rel] && !current.equals(data) && hashOf(current) !== owned[rel]) {
+      session.say(`${rel} has changed since it was installed; kept yours`);
+      files[rel] = owned[rel];
+      continue;
+    }
     files[rel] = copyFile(session, rel, data, owned);
   }
   return files;
@@ -82,9 +88,11 @@ export async function removePreset(context, name) {
   if (!session.dryRun && session.app.status()?.layout === preset.layout) session.app.run(SWITCH, { name: "main" });
   const installs = session.record.installs.filter((i) => i.layout === preset.layout);
   const modules = new Set([...preset.modules, ...installs.map((i) => i.module)]);
-  delete session.record.containers[preset.layout];
   dropFiles(session, owned.files);
-  if (session.tx.read(layoutFile(preset.layout)) === null) installs.forEach((i) => { i.placement = { how: "none" }; });
+  if (session.tx.read(layoutFile(preset.layout)) === null) {
+    installs.forEach((i) => { i.placement = { how: "none" }; });
+    delete session.record.containers[preset.layout];
+  }
   installs.reverse().forEach((install) => dropInstall(session, install));
   dropKeys(session, owned.keys);
   delete session.record.presets[name];

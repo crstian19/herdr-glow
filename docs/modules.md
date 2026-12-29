@@ -85,6 +85,9 @@ The places:
 - A key can be bound to one action or to one per place; a place without an action binds nothing.
 - `remove` keeps a module's folder while any layout still shows it.
 - A preset (`presets/<name>.json`) names a theme, a layout, its modules and the keys of the
-  `layout:<name>` section. `add --preset` copies them and never replaces a file of yours.
+  `layout:<name>` section. `add --preset` copies them and never replaces a layout or theme of
+  yours. Running it again keeps a layout or theme that changed since, and says so.
+- A file that was there before the first `add` is kept in `data/herdr-modules-originals/`, and
+  `remove` brings it back. One that was identical to the module's is left where it is.
 - The record of what was installed is `data/herdr-modules.json`. Copies of changed files go to
   `<home>-backups/<time>/`.
