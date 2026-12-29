@@ -70,7 +70,7 @@ The places:
 | `left` | At the bottom of the column that lists the agents, else a new column on the left. |
 | `top` | A strip above the panes. |
 | `bottom` | A strip under the panes. |
-| `status` | In the thin row (40px or less) at the bottom of the window; a thin block there becomes a row. Without one, a new 28px row. |
+| `status` | In the thin row (20 to 40px) at the bottom of the window; a thin block there becomes a row. Without one, a new 28px row. |
 | `tabs`, `agents`, `header`, `toast` | In place of the block that shows Herdr's own tab bar, agent list, pane header or notifications. `remove` puts Herdr's back. |
 | `popup` | No block: a key or the command palette opens it. |
 

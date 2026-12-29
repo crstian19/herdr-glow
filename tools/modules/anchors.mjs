@@ -1,4 +1,5 @@
 const THIN_PX = 40;
+const LINE_PX = 20; // Under this it is a margin: no line of text fits.
 
 const modOf = (node) => node.content?.mod;
 
@@ -23,7 +24,7 @@ export const showsAgents = isAgentList;
 
 export function isThin(node) {
   const px = node.size?.px;
-  return !node.hidden && !isPanes(node) && px <= THIN_PX && (node.type === "row" || node.type === "block");
+  return !node.hidden && !isPanes(node) && px >= LINE_PX && px <= THIN_PX && (node.type === "row" || node.type === "block");
 }
 
 export function thinBar(node) {

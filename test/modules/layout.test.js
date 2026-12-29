@@ -49,7 +49,7 @@ test("each place lands where the contract says", () => {
   assert.deepEqual(childIds(install(layout("herdr-glow"), "strip", "top").layout, "work"), ["tabs", "strip", "work-body", "status-row"]);
   assert.deepEqual(childIds(install(layout("herdr-glow"), "meter", "status").layout, "status-row"), ["status", "meter"]);
   assert.deepEqual(childIds(install(layout("pixel-hq"), "meter", "status").layout, "meter-row"), ["status", "meter"]);
-  assert.deepEqual(childIds(install(layout("main"), "meter", "status").layout, "work"), ["tabs", "work-body", "meter-status-row"]);
+  assert.deepEqual(childIds(install(layout("main"), "meter", "status").layout, "work"), ["tabs", "work-body", "work-bottom", "meter-status-row"], "an 8px margin is not a status row");
 });
 
 test("a wrapper takes the size of the block it wraps, and the root its look", () => {

@@ -205,6 +205,7 @@ export default class MissionControl extends View {
   statusLine(t) {
     const pieces = summaryLine(this.mission);
     return h_flex().id("mission-status").size_full().px(8).gap(6).items_center().justify_center().text_size(11.5)
+      .bg(t.chrome).border_t(1).border_color(t.border)
       .when(pieces.length > 0, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => {
         const panel = findBlock(layout(), MOD, (other) => other !== "status");
         if (panel) run("layout.toggle", { id: panel });

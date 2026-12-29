@@ -36,7 +36,6 @@
   "optional": [
     "bash",
     "git",
-    "pwsh",
     "python3",
     "node"
   ],
