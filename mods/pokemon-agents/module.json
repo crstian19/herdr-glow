@@ -1,0 +1,55 @@
+{
+  "title": "Pok\u00e9mon agents",
+  "description": "Every agent is a pixel-art Pok\u00e9mon in a strip, and your work trains it. Art is downloaded on first use.",
+  "default": "bottom",
+  "places": {
+    "bottom": {
+      "props": {},
+      "size": {
+        "px": 112
+      }
+    }
+  },
+  "keys": {
+    "ctrl-shift-y": "layout.toggle:{block}"
+  },
+  "needs": [
+    "curl"
+  ],
+  "optional": [
+    "magick",
+    "ffmpeg",
+    "gh"
+  ],
+  "runs": [
+    "curl",
+    "magick",
+    "convert",
+    "identify",
+    "mogrify",
+    "ffmpeg",
+    "gh",
+    "find",
+    "mv",
+    "rm",
+    "ioreg",
+    "uname"
+  ],
+  "reads": [
+    "<herdr home>/pokemon-sync.curl",
+    "/etc/machine-id",
+    "pokemon-game.json in a folder you choose"
+  ],
+  "writes": [
+    "<herdr home>/data/pokemon-agents",
+    "pokemon-game.json in a folder you choose"
+  ],
+  "network": [
+    "raw.githubusercontent.com",
+    "media.githubusercontent.com",
+    "play.pokemonshowdown.com",
+    "www.vgmaps.com",
+    "api.github.com (through gh)",
+    "your CouchDB, if you set one up"
+  ]
+}

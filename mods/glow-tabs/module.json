@@ -1,0 +1,22 @@
+{
+  "title": "Glow tabs",
+  "description": "Herdr's tab bar with the agent's live title as the tab name, a strip that scrolls and the next agent that needs you.",
+  "default": "tabs",
+  "places": {
+    "tabs": {
+      "props": {}
+    }
+  },
+  "keys": {
+    "alt-shift-down": "glow-tabs.next-waiting",
+    "ctrl-shift-r": "glow-tabs.new",
+    "ctrl-shift-s": "glow-tabs.files",
+    "ctrl-shift-d": "glow-tabs.changes"
+  },
+  "needs": [],
+  "optional": [],
+  "runs": [],
+  "reads": [],
+  "writes": [],
+  "network": []
+}

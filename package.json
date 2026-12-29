@@ -2,11 +2,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run test:usage && npm run test:insights && npm run test:mods",
+    "test": "npm run test:usage && npm run test:insights && npm run test:mods && npm run test:modules && npm run test:mission",
+    "test:mission": "node --test \"test/mission-control/*.test.mjs\"",
+    "test:modules": "node --test \"test/modules/*.test.js\"",
     "test:usage": "node --test \"test/usage-limits/*.test.js\" && node --test \"test/quality/*.test.js\"",
     "test:insights": "node --test \"test/insights/*.test.mjs\"",
-    "test:mods": "node --test \"test/pokemon-agents/*.test.js\" \"test/glow-tabs/*.test.js\" \"test/glow-notify/*.test.js\" \"test/glow-agents/*.test.js\" \"test/glow-switcher/*.test.js\" \"test/keys/*.test.js\"",
-    "lint": "eslint ."
+    "test:mods": "node --test \"test/pokemon-agents/*.test.js\" \"test/glow-tabs/*.test.js\" \"test/glow-notify/*.test.js\" \"test/glow-agents/*.test.js\" \"test/glow-switcher/*.test.js\" \"test/keys/*.test.js\" \"test/automations/*.test.js\" \"test/shared/*.test.js\" \"test/glow/*.test.js\" \"test/glow-pane/*.test.js\" \"test/glow-status/*.test.js\"",
+    "lint": "eslint .",
+    "shared": "node tools/shared.mjs",
+    "shared:check": "node tools/shared.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

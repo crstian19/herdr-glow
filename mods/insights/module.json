@@ -1,0 +1,49 @@
+{
+  "title": "Insights",
+  "description": "A token usage dashboard over your coding agents' session files, opened from an Insights button.",
+  "default": "status",
+  "places": {
+    "status": {
+      "props": {
+        "mode": "toolbar"
+      },
+      "size": {
+        "px": 104
+      }
+    },
+    "side": {
+      "props": {},
+      "size": {
+        "px": 520
+      },
+      "min": 320
+    }
+  },
+  "keys": {
+    "ctrl-shift-i": {
+      "status": "insights.open"
+    }
+  },
+  "needs": [
+    "node"
+  ],
+  "optional": [],
+  "runs": [
+    "node"
+  ],
+  "reads": [
+    "~/.claude/projects",
+    "~/.codex/sessions",
+    "~/.codex/archived_sessions",
+    "~/.pi/agent/sessions",
+    "~/.omp/agent/sessions",
+    "~/.local/share/opencode",
+    "~/.gemini/antigravity-cli",
+    "~/.local/share/crush/projects.json and each project's .crush/crush.db"
+  ],
+  "writes": [
+    "<herdr home>/data/insights",
+    "~/.cache/herdr-insights (on your other Herdr machines)"
+  ],
+  "network": []
+}

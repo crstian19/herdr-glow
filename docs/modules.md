@@ -68,7 +68,23 @@ The places:
 |---|---|
 | `side` | To the right of the panes. |
 | `left` | At the bottom of the column that lists the agents, else a new column on the left. |
+| `top` | A strip above the panes. |
 | `bottom` | A strip under the panes. |
-| `status` | In the thin row at the bottom of the window. Without one, a new 28px row. |
+| `status` | In the thin row (40px or less) at the bottom of the window; a thin block there becomes a row. Without one, a new 28px row. |
 | `tabs`, `agents`, `header`, `toast` | In place of the block that shows Herdr's own tab bar, agent list, pane header or notifications. `remove` puts Herdr's back. |
 | `popup` | No block: a key or the command palette opens it. |
+
+## How it installs
+
+- A block is found by what it shows, never by its id: the panes are `"tab": "active"`, the tab bar
+  is `tabs`, `terminals-bar` or a `*-tabs` mod, the agent list is `agents`, a `*-agents` mod or
+  `props.part` "agents".
+- When the panes are not in a row (`side`) or a column (`top`, `bottom`), a new one wraps them and
+  takes their size. Removing the module takes the wrapper away again.
+- A place that is already filled by the module (same `props`, `block` aside) is left alone.
+- A key can be bound to one action or to one per place; a place without an action binds nothing.
+- `remove` keeps a module's folder while any layout still shows it.
+- A preset (`presets/<name>.json`) names a theme, a layout, its modules and the keys of the
+  `layout:<name>` section. `add --preset` copies them and never replaces a file of yours.
+- The record of what was installed is `data/herdr-modules.json`. Copies of changed files go to
+  `<home>-backups/<time>/`.

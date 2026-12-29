@@ -7,6 +7,13 @@ thinking, random characters cycle over the gradient in its agent row and pane he
 
 ![Herdr Glow](preview.png)
 
+## Install
+
+Pick modules with `node bin/herdr-modules.mjs add <module...>`, or the whole layout with
+`node bin/herdr-modules.mjs add --preset herdr-glow`. See [docs/modules.md](docs/modules.md). Don't
+copy the folders by hand: the tool keeps the person's keys and layouts, and can undo what it did.
+The rest of this file is for building the layout from scratch.
+
 ## What you see
 
 The theme `herdr-glow`: terminal background `#201F26`, text `#ECEBF0`, selection `#4D4C57`,
@@ -114,7 +121,8 @@ shipped `agents` and `pane` mods.
 - `mods/glow-switcher`: a popup over `agents()`, opened with `mod.open:glow-switcher`. `list.js`
   orders and filters; `label.js` is the same file as in `glow-tabs`, since a mod can't import
   another's.
-- `keys.json`: the shortcuts, in a `layout:herdr-glow` section to merge into the person's.
+- `keys.json`: the preset's shortcuts, in a `layout:herdr-glow` section. Each mod's `module.json`
+  holds its own. `presets/herdr-glow.json` lists the theme, layout and mods.
 - `mods/glow-notify`: the layout root's `"toast"`. On Linux it draws nothing: it sends each
   notification to the desktop with `notify-send --app-name=Herdr` and closes its overlay. Off
   Linux, or when notify-send can't start or exits non-zero, it draws a plain in-window toast

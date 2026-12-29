@@ -1,0 +1,24 @@
+{
+  "title": "Glow agent list",
+  "description": "Herdr's agent list with a character scramble for agents that are working.",
+  "default": "agents",
+  "places": {
+    "agents": {
+      "props": {}
+    },
+    "left": {
+      "props": {},
+      "size": {
+        "weight": 1
+      },
+      "min": 90
+    }
+  },
+  "keys": {},
+  "needs": [],
+  "optional": [],
+  "runs": [],
+  "reads": [],
+  "writes": [],
+  "network": []
+}

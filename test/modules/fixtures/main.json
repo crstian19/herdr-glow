@@ -1,0 +1,13 @@
+{
+  "id": "root", "type": "row", "options": { "pane_gaps": { "kind": "choice" } }, "titlebar": "none", "children": [
+    { "id": "sidebar", "type": "column", "size": { "px": 268 }, "children": [
+      { "id": "sidebar-top", "type": "block", "size": { "px": 46 }, "content": { "mod": "sheet-side", "props": { "part": "top" } } },
+      { "id": "sidebar-lists", "type": "column", "children": [
+        { "id": "spaces", "type": "block", "content": { "mod": "sheet-side", "props": { "part": "spaces" } } },
+        { "id": "agents", "type": "block", "content": { "mod": "sheet-side", "props": { "part": "agents" } } } ] } ] },
+    { "id": "work", "type": "column", "children": [
+      { "id": "tabs", "type": "block", "size": { "px": 46 }, "content": { "mod": "sheet-tabs" } },
+      { "id": "work-body", "type": "row", "children": [
+        { "id": "margin", "type": "row", "size": { "px": 8 }, "hidden": true, "children": [] },
+        { "id": "sheet", "type": "row", "children": [
+          { "id": "main", "type": "block", "content": { "tab": "active", "pane": { "gap": 1, "header": { "content": { "mod": "sheet-pane" }, "height": 32 } } } } ] } ] } ] } ] }

@@ -1,9 +1,47 @@
 # Herdr Glow
 
-A dark layout for the [Herdr](https://herdr.dev) desktop app in the Charm palette. It has an
-ASCII-art logo, a one-line header, and a character scramble for agents that are thinking.
+Mods for the [Herdr](https://herdr.dev) desktop app. Pick the modules you want: each one installs
+in any layout and with any theme. **Herdr Glow**, a dark layout in the Charm palette with an
+ASCII-art logo and a one-line header, is one preset that puts them together.
 
 ![Herdr Glow](preview.png)
+
+## Pick modules
+
+You need Node and Herdr. From the repo folder:
+
+```sh
+node bin/herdr-modules.mjs list                  # every module and where it can go
+node bin/herdr-modules.mjs list usage-limits     # what it runs, reads, writes and calls
+node bin/herdr-modules.mjs add usage-limits glow-switcher
+node bin/herdr-modules.mjs status
+node bin/herdr-modules.mjs remove usage-limits
+```
+
+`add` copies the module, puts it in the layout on screen and binds its keys. `--dry-run` shows the
+plan first. `--place` picks another spot, `--layout` another layout, `--no-keys` binds nothing.
+
+- A key you already use is never replaced. You're told how to bind the new one by hand.
+- Layouts that Herdr ships are never edited. `--clone` makes a copy and edits that.
+- Every file it changes is copied to `~/.config/herdr-app-backups/` first.
+
+[docs/modules.md](docs/modules.md) has the details.
+
+## The Herdr Glow preset
+
+The theme, the layout, its modules and its keys in one step:
+
+```sh
+node bin/herdr-modules.mjs add --preset herdr-glow
+node bin/herdr-modules.mjs remove --preset herdr-glow
+```
+
+Or ask your agent inside Herdr:
+
+> Add the preset from https://github.com/crstian19/herdr-glow. Read RECIPE.md first.
+
+It never replaces a layout or theme of yours with the same name. To switch between layouts, press
+`ctrl-shift-l`, or open Settings → Look.
 
 ## Features
 
@@ -61,35 +99,10 @@ ASCII-art logo, a one-line header, and a character scramble for agents that are 
   (libnotify); off Linux or without it, notifications stay in the window.
 - The spaces list and the Files and Changes panels are Herdr's own, unchanged.
 
-## Install
-
-Ask your agent inside Herdr:
-
-> Add the layout from https://github.com/crstian19/herdr-glow. Read RECIPE.md first.
-
-Or by hand, from the repo folder:
-
-```sh
-H=~/.config/herdr-app
-cp layouts/herdr-glow.json layouts/herdr-glow.png "$H/layouts/"
-cp themes/herdr-glow.json "$H/themes/"
-cp -R mods/glow mods/glow-agents mods/glow-pane mods/glow-status mods/glow-tabs mods/glow-switcher mods/glow-notify mods/usage-limits mods/insights "$H/mods/"
-herdr-app do layout.switch '{"name":"herdr-glow"}'
-```
-
-For the shortcuts, copy the `layout:herdr-glow` section of [keys.json](keys.json) into your own
-`$H/keys.json`.
-
-Pokémon agents is optional. Copy `mods/pokemon-agents` to `$H/mods/` and add
-`{ "mod": "pokemon-agents" }` where you want the strip in your layout, for example right above the
-status row.
-
-Never overwrite your own files on a name clash: rename first. To switch between layouts, press
-`ctrl-shift-l`, or open Settings → Look. Your own layout stays as it is.
-
 ## Keyboard shortcuts
 
-They only apply while this layout shows, and take none of Herdr's own keys.
+With the preset, these only apply while its layout shows, and take none of Herdr's own keys. A
+module added on its own binds its keys everywhere.
 
 | Keys | What they do |
 |---|---|
@@ -105,19 +118,13 @@ They only apply while this layout shows, and take none of Herdr's own keys.
 
 While the layout shows, terminal programs don't get these keys: `F1` in htop or mc, for example.
 
-If you use Pokémon agents, `"ctrl-shift-y": "layout.toggle:<its block id>"` shows and hides the strip.
+Pokémon agents is not in the preset. `add pokemon-agents` puts its strip at the bottom and binds
+`Ctrl+Shift+Y` to show and hide it.
 
 ## Uninstall
 
-```sh
-H=~/.config/herdr-app
-rm -r "$H/layouts/herdr-glow.json" "$H/layouts/herdr-glow.png" "$H/themes/herdr-glow.json" \
-      "$H/mods/glow" "$H/mods/glow-agents" "$H/mods/glow-pane" "$H/mods/glow-status" \
-      "$H/mods/glow-tabs" "$H/mods/glow-switcher" "$H/mods/glow-notify" "$H/mods/usage-limits" "$H/mods/insights"
-```
-
-If you added Pokémon agents, take its block out of your layout and also remove
-`$H/mods/pokemon-agents` and its downloads in `$H/data/pokemon-agents`.
+`remove <module>` takes one module out and `remove --preset herdr-glow` takes out the whole preset.
+Both undo only what was added. A module's downloads and data stay in `~/.config/herdr-app/data/`.
 
 ## What it does on your machine
 
@@ -149,7 +156,7 @@ before installing them:
 
 ```sh
 npm ci
-npm test            # usage-limits tests + its quality gate, then the Insights and other mod tests
+npm test            # usage-limits tests + its quality gate, then the Insights, mod and installer tests
 ```
 
 Every test lives under `test/`, one folder per subject:
@@ -160,15 +167,17 @@ Every test lives under `test/`, one folder per subject:
 - `test/glow-agents/`: the Pokémon face each agent row shows
 - `test/glow-tabs/`: the tab labels, the strip's scrolling and the next agent that needs you
 - `test/glow-switcher/`: the order and filter of the agent list
-- `test/keys/`: the shortcuts take none of Herdr's keys and name commands that exist
+- `test/keys/`: the shortcuts take none of Herdr's keys, name commands that exist and agree with
+  each module's `module.json`
+- `test/modules/`: the installer in `bin/` and `tools/modules/`
 - `test/glow-notify/`: the desktop notification text and its click waiter
 - `test/quality/`: the quality gate, with its helpers in `tools/quality/`
 
-`mods/` holds only what gets installed.
+`mods/` holds only what gets installed. `presets/` names what each preset is made of.
 
 The quality gate (eslint, no comments, no copied code, shellcheck) covers `mods/usage-limits`
 and the scripts in `tools/` only. Insights' installer and packaging checks are not included: here it is
-installed with the rest of the layout.
+installed like any other module.
 
 `glow-agents`, `glow-pane` and `glow-tabs` are copies of Herdr's own `agents`, `pane` and `tabs`
 mods (0.1.18). They don't receive Herdr's later updates to those mods.

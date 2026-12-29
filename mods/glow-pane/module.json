@@ -1,0 +1,17 @@
+{
+  "title": "Glow pane header",
+  "description": "Herdr's pane header with a character scramble while the agent works.",
+  "default": "header",
+  "places": {
+    "header": {
+      "props": {}
+    }
+  },
+  "keys": {},
+  "needs": [],
+  "optional": [],
+  "runs": [],
+  "reads": [],
+  "writes": [],
+  "network": []
+}

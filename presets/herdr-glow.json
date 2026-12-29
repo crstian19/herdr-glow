@@ -1,0 +1,16 @@
+{
+  "theme": "herdr-glow",
+  "layout": "herdr-glow",
+  "keys": "keys.json",
+  "modules": [
+    "glow",
+    "glow-agents",
+    "glow-notify",
+    "glow-pane",
+    "glow-status",
+    "glow-switcher",
+    "glow-tabs",
+    "insights",
+    "usage-limits"
+  ]
+}
