@@ -135,7 +135,8 @@ export default class MissionControl extends View {
   }
 
   refresh(cx) {
-    if (window()?.visible === false) return;
+    // Hidden, it reads only once: enough to have something to show when the window comes back.
+    if (window()?.visible === false && this.raw !== null) return;
     if (this.keyboard && !this.handle.is_focused()) {
       this.keyboard = false; // Left with another key or a click elsewhere.
       cx.notify();
