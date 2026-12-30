@@ -3,7 +3,7 @@
 // files declare the same top level name; a test runs the result.
 
 /** In the order they are joined: a file after the ones it uses at load time. */
-export const READER_FILES = ["mission", "store", "track", "claude", "codex", "transcripts", "databases", "locate", "read", "main"];
+export const READER_FILES = ["mission", "store", "track", "claude", "codex", "transcripts", "databases", "locate", "list", "read", "main"];
 
 const IMPORT = /^import \{([^}]*)\} from "([^"]+)";$/;
 

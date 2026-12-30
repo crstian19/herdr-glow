@@ -6,15 +6,17 @@ export const STATE_VERSION = 1;
 const GOAL_MAX = 200;
 const NEED_MAX = 240;
 const NEEDS_MAX = 5;
+const TITLE_MAX = 80;
+const FINISHED_MAX = 30;
 
 /**
  * @typedef {"pending" | "in_progress" | "completed" | "abandoned"} TaskStatus
  * @typedef {{ phase: string, text: string, status: TaskStatus, startedAt?: number, finishedAt?: number }} Task
- * @typedef {{ request?: string, goal?: string, needsYou: { text: string, since: number }[], tasks: Task[], prs: { url: string, label: string, openedAt: number }[] }} Mission
+ * @typedef {{ request?: string, goal?: string, needsYou: { title?: string, text: string, url?: string, since: number }[], done: { title: string, text: string, url?: string, at: number }[], tasks: Task[], prs: { url: string, label: string, openedAt: number }[] }} Mission
  */
 
 /** @returns {Mission} */
-export const emptyMission = () => ({ needsYou: [], tasks: [], prs: [] });
+export const emptyMission = () => ({ needsYou: [], done: [], tasks: [], prs: [] });
 
 /** One line without control characters, cut at `max` characters. */
 export function oneLine(text, max) {
@@ -29,12 +31,39 @@ export function applyPrompt(mission, prompt) {
   return request ? { ...mission, request } : mission;
 }
 
+/**
+ * A web link in the form the panel opens, or undefined. Leaves out a user and password, and
+ * encodes the characters a shell or a terminal could read as something else.
+ */
+export function cleanLink(link) {
+  if (typeof link !== "string" || !URL.canParse(link)) return undefined;
+  const { protocol, host, pathname, search, hash } = new URL(link);
+  if (protocol !== "https:" || !/^[\w.-]+(:\d+)?$/.test(host)) return undefined;
+  const encoded = `${pathname}${search}${hash}`.replace(/[^\w./~%#?&=+-]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+  return `https://${host}${encoded}`;
+}
+
+const nameOf = ({ title, text }) => (title ?? text).toLowerCase();
+
+/** A line of the `mission` tool. Sessions from before the lines had a name hold plain strings. */
+function tidy(line) {
+  if (typeof line === "string") return { text: oneLine(line, NEED_MAX) };
+  const url = cleanLink(line?.url);
+  return { title: oneLine(line?.title ?? "", TITLE_MAX), text: oneLine(line?.text ?? "", NEED_MAX), ...(url ? { url } : {}) };
+}
+
 export function applyUpdate(mission, update, at) {
   const next = { ...mission };
   if (typeof update.goal === "string") next.goal = oneLine(update.goal, GOAL_MAX) || mission.goal;
   if (Array.isArray(update.needs_you)) {
-    const texts = [...new Set(update.needs_you.map((text) => oneLine(text, NEED_MAX)).filter(Boolean))].slice(0, NEEDS_MAX);
-    next.needsYou = texts.map((text) => ({ text, since: mission.needsYou.find((need) => need.text === text)?.since ?? at }));
+    const lines = new Map(update.needs_you.map(tidy).map((need) => [nameOf(need), need]));
+    lines.delete("");
+    next.needsYou = [...lines].slice(0, NEEDS_MAX).map(([name, need]) => ({ ...need, since: mission.needsYou.find((old) => nameOf(old) === name)?.since ?? at }));
+  }
+  if (Array.isArray(update.done)) {
+    const lines = new Map(mission.done.map((line) => [nameOf(line), line]));
+    for (const line of update.done.map(tidy)) if (line.title) lines.set(nameOf(line), { ...line, at: lines.get(nameOf(line))?.at ?? at });
+    next.done = [...lines.values()].sort((one, other) => other.at - one.at).slice(0, FINISHED_MAX);
   }
   return next;
 }

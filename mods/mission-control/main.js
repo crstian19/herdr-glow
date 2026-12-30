@@ -43,13 +43,16 @@ function focusPane() {
   else run("pane.go", { direction: "left" });
 }
 
-function row(t, { mark, color, text, note, strong = false, url }, index, selected) {
+function row(t, { mark, color, text, detail, note, strong = false, url }, index, selected) {
   return h_flex().id(`mission-row-${index}`).items_start().flex_none().gap(8).px(6).py(3).mx(-6).rounded(6).text_size(12.5)
     .when(selected, (el) => el.bg(t.selected))
     .when(Boolean(url), (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => openLink(url)))
     .child(div().w(10).flex_none().text_color(t[color]).child(mark))
-    .child(div().flex_1().min_w(0).text_color(url ? t.accent : strong ? t.foreground : t.muted).child(text))
-    .when(Boolean(note), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(note)));
+    .child(v_flex().flex_1().min_w(0).gap(1)
+      .child(h_flex().items_start().gap(8)
+        .child(div().flex_1().min_w(0).text_color(url ? t.accent : strong ? t.foreground : t.muted).when(Boolean(detail), (el) => el.font_semibold()).child(text))
+        .when(Boolean(note), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(note))))
+      .when(Boolean(detail), (el) => el.child(div().text_size(12).text_color(t.muted).child(detail))));
 }
 
 const heading = (t, { title, color }) => div().flex_none().pt(12).pb(3).text_size(11).font_semibold().text_color(t[color]).child(title);
