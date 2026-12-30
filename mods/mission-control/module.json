@@ -36,6 +36,6 @@
     "~/.local/state/pi-crstian/mission",
     "the process list and /proc"
   ],
-  "writes": ["~/.local/state/pi-crstian/mission/agents"],
+  "writes": ["~/.local/state/pi-crstian/mission/agents", "~/.local/state/pi-crstian/mission/lists"],
   "network": []
 }

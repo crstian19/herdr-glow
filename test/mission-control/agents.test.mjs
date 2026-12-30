@@ -101,6 +101,14 @@ it("pi: title, tasks, PR and question from the transcript", async () => {
   assert.equal(state.question, "Drop the old stage?");
 });
 
+it("pi: what it told its mission tool, from the transcript once it is over", async () => {
+  const home = tempHome();
+  const update = { goal: "Ship it", needs_you: [{ title: "Merge app#3", text: "Ready" }], done: [{ title: "Login", text: "Works again" }] };
+  kit.piFile(home, [...kit.PI, kit.piCall(20, "m9", "mission", update), kit.piResult(20, "m9", "mission", { update })]);
+  const { list } = await readIn(home, hcInfo("pi"));
+  assert.deepEqual([list.title, list.items.map((item) => `${item.section}: ${item.title}. ${item.text}`)], ["Ship it", ["needs: Merge app#3. Ready", "done: Login. Works again"]]);
+});
+
 describe("pi with its extension", () => {
   const home = tempHome();
   kit.piFile(home, kit.PI);

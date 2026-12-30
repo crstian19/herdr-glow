@@ -149,16 +149,16 @@ describe("panel helpers", () => {
 });
 
 describe("panel keys", () => {
-  const panel = { at: 1, links: [null, "https://x/1", "https://x/2", null] };
+  const panel = { at: 1, links: ["https://mail.x/c/9", "https://x/a/pull/1", "https://x/a/pull/1", "https://x/b/-/merge_requests/2", null] };
   for (const [key, action] of [
     ["down", { type: "select", to: 2 }],
     ["k", { type: "select", to: 0 }],
     ["escape", { type: "leave" }],
     ["h", { type: "leave" }],
     ["q", { type: "hide" }],
-    ["enter", { type: "open", url: "https://x/1" }],
-    ["o", { type: "open", url: "https://x/1" }],
-    ["2", { type: "open", url: "https://x/2" }],
+    ["enter", { type: "open", url: "https://x/a/pull/1" }],
+    ["o", { type: "open", url: "https://x/a/pull/1" }],
+    ["2", { type: "open", url: "https://x/b/-/merge_requests/2" }],
     ["3", null],
     ["0", null],
     ["x", null],
@@ -168,7 +168,7 @@ describe("panel keys", () => {
   }
 
   it("opens nothing from a row without a link", () => {
-    assert.equal(keyAction("enter", { ...panel, at: 0 }), null);
+    assert.equal(keyAction("enter", { ...panel, at: 4 }), null);
     assert.equal(keyAction("o", { at: 0, links: [] }), null);
   });
 

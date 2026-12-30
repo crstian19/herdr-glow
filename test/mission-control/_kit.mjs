@@ -93,7 +93,7 @@ const piText = (text) => [{ type: "text", text }];
 const piCall = (minute, id, name, input, extra) => piMessage(minute, { role: "assistant", content: [{ type: "toolCall", id, name, arguments: input }], ...extra });
 const piResult = (minute, toolCallId, toolName, details, text = "") => piMessage(minute, { role: "toolResult", toolCallId, toolName, details, content: piText(text) });
 const phases = (...tasks) => [{ name: "Tasks", tasks: tasks.map(([content, status]) => ({ content, status })) }];
-export { piCall };
+export { piCall, piResult };
 
 export const PI = [
   { type: "session", id: "s-pi", cwd: CWD, timestamp: iso(0) },

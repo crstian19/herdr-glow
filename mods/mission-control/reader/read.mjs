@@ -8,12 +8,13 @@ import { dirname, join } from "node:path";
 import { readCrush, readOpencode } from "./databases.mjs";
 import { anotherRuns, crushDatabase, identify, openFiles, readJson, registeredSession, transcript } from "./locate.mjs";
 import { STATE_VERSION } from "./mission.mjs";
+import { listOf, toldList } from "./list.mjs";
 import { missionDir, missionFile, prune, writeState } from "./store.mjs";
 import { args, emptyTrack, isRecord, record, string } from "./track.mjs";
 import { foldLine, TRANSCRIPTS } from "./transcripts.mjs";
 
 /** Raise it when a reader changes what it takes from a line, so that old caches are dropped. */
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const CHUNK = 4 * 1024 * 1024;
 const NEWLINE = 10;
 
@@ -79,7 +80,7 @@ export function elapsed(text) {
 }
 
 /** When a process started, or 0 when it cannot be told. */
-function startOfProcess(pid) {
+export function startOfProcess(pid) {
   if (!pid) return 0;
   try {
     const seconds = elapsed(execFileSync("ps", ["-o", "etime=", "-p", String(pid)], { encoding: "utf8" }));
@@ -115,6 +116,7 @@ export function present(info, place, track, since, updatedAt) {
     helpers: helpers.map(({ text, startedAt, finishedAt }) => ({ text, startedAt, finishedAt })),
     updatedAt,
     ...track.mission,
+    ...(place.agent === "pi" ? { list: toldList(track.mission, track.title, updatedAt) } : {}),
   };
 }
 
@@ -129,7 +131,7 @@ function extensionState(place, terminal, home, since) {
 const sharedFolder = (agent) => ({ problem: `Another ${agent} runs in this folder, so this session can't be told apart.` });
 
 /** What the running process registered beats its command line, which may name an older session. */
-function currentPlace(place, home, since) {
+export function currentPlace(place, home, since) {
   if (place.agent !== "claude" || (place.session && !place.fromArgs)) return place;
   const session = registeredSession(home, place.pid, since);
   return session ? { ...place, session, fromArgs: false } : place;
@@ -143,12 +145,7 @@ async function readDatabase(info, place, home, since) {
   return track && present(info, place, track, since, track.updatedAt);
 }
 
-export async function read(terminal, info, home, { startOf = startOfProcess, others = anotherRuns } = {}) {
-  const cacheFile = missionFile(terminal, join(missionDir(home), "agents"));
-  const named = identify(info);
-  if (!cacheFile || !named) return undefined;
-  const since = startOf(named.pid);
-  const place = currentPlace(named, home, since);
+async function readSession(place, info, { terminal, cacheFile, home, since, others }) {
   // With no session id, any session of the folder would be a guess unless we know when the agent started.
   if (!place.session && !since) return undefined;
   const own = extensionState(place, terminal, home, since);
@@ -160,6 +157,20 @@ export async function read(terminal, info, home, { startOf = startOfProcess, oth
   const found = source && present(info, place, readTranscript(place, source, cacheFile), since, statSync(source).mtimeMs);
   if (!own) return found || (source === null ? sharedFolder(place.agent) : undefined);
   return { agent: "pi", latest: found?.latest, helpers: found?.helpers, ...own };
+}
+
+/** What the agent says about its session comes along with what its transcript tells. */
+export async function read(terminal, info, home, { startOf = startOfProcess, others = anotherRuns } = {}) {
+  const cacheFile = missionFile(terminal, join(missionDir(home), "agents"));
+  const named = identify(info);
+  if (!cacheFile || !named) return undefined;
+  const since = startOf(named.pid);
+  const place = currentPlace(named, home, since);
+  const found = await readSession(place, info, { terminal, cacheFile, home, since, others });
+  const list = listOf(home, place, terminal, since);
+  if (!list) return found;
+  const known = found && !found.problem ? found : { version: STATE_VERSION, agent: place.agent, status: statusOf(info, place), updatedAt: list.updatedAt };
+  return { ...known, list };
 }
 
 export async function main(terminal = "") {

@@ -22,10 +22,10 @@ export function writeState(file, state) {
   renameSync(draft, file);
 }
 
-/** Drops the files of terminals untouched for a month. */
+/** Drops the files untouched for a month. */
 export function prune(dir, now = Date.now()) {
   for (const name of readdirSync(dir)) {
-    if (!STATE_FILE.test(name)) continue;
+    if (!name.endsWith(".json")) continue;
     const file = join(dir, name);
     const info = statSync(file, { throwIfNoEntry: false });
     if (info && now - info.mtimeMs > KEEP_MS) rmSync(file, { force: true });
